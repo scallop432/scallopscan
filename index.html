@@ -1,0 +1,2402 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ScallopScan · Perpetual Futures Dashboard</title>
+<link rel="manifest" href="/manifest.json"/>
+<meta name="theme-color" content="#9aabff"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="ScallopScan"/>
+<link rel="apple-touch-icon" href="/icon-192.png"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:    #0d0e1a; --bg2: #13152a; --bg3: #181a30; --bg4: #1e2040;
+  --bd:    #2a2d5a; --bd2: #3a3d6a;
+  --tx:    #dde2ff; --tx2: #7b85bb; --tx3: #3a3d6a; --txb: #f0f2ff;
+  --acc:   #9aabff; --accD: rgba(154,171,255,0.12);
+  --long:  #00ff88; --longD: rgba(0,255,136,0.08);
+  --short: #ff4466; --shortD: rgba(255,68,102,0.08);
+  --warn:  #f7931a; --purple: #c4aeff;
+}
+[data-theme="light"] {
+  --bg:    #eef0ff; --bg2: #f8f9ff; --bg3: #e4e6f8; --bg4: #ffffff;
+  --bd:    #c4c8f0; --bd2: #a0a5e0;
+  --tx:    #1a1c3a; --tx2: #4a4e80; --tx3: #9a9ec8; --txb: #0d0e22;
+  --acc:   #5566cc; --accD: rgba(85,102,204,0.12);
+  --long:  #006633; --longD: rgba(0,102,51,0.08);
+  --short: #bb1133; --shortD: rgba(187,17,51,0.08);
+  --warn:  #cc6600; --purple: #7755cc;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);min-height:100vh;transition:background .3s,color .3s}
+body{font-family:'Figtree',sans-serif;color:var(--tx)}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px;}
+.mono{font-family:'JetBrains Mono',monospace}
+.row-hover:hover{background:var(--bg4)!important;transition:background .15s}
+/* Buttons */
+.tf-btn{padding:4px 10px;border-radius:4px;font-size:10px;cursor:pointer;font-family:'JetBrains Mono',monospace;border:1px solid var(--bd2);background:none;color:var(--tx2);transition:all .2s;white-space:nowrap}
+.tf-btn.active{border-color:var(--acc);color:var(--acc);background:var(--accD)}
+.tf-btn:hover:not(.active){color:var(--tx)}
+/* Tabs */
+.tab-btn{padding:9px 18px;border-radius:6px 6px 0 0;font-size:10px;cursor:pointer;font-family:'JetBrains Mono',monospace;border:1px solid transparent;background:none;color:var(--tx2);transition:all .2s;letter-spacing:.8px;font-weight:600;white-space:nowrap}
+.tab-btn.active{border-color:var(--bd2);border-bottom:1px solid var(--bg2);background:var(--bg2);color:var(--acc)}
+.tab-btn:hover:not(.active){color:var(--tx)}
+/* Animations */
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.spin{animation:spin 1s linear infinite;display:inline-block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .35s ease}
+.fade-row{animation:fadeIn .25s ease}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pulse{animation:pulse 1.5s infinite}
+@keyframes glow-long{0%,100%{box-shadow:0 0 6px var(--long)}50%{box-shadow:0 0 14px var(--long)}}
+.live-dot{animation:glow-long 2s infinite}
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+.modal{background:var(--bg2);border:1px solid var(--bd2);border-radius:12px;padding:24px;width:440px;max-width:95vw;font-family:'JetBrains Mono',monospace}
+.modal-input{background:var(--bg);border:1px solid var(--bd2);border-radius:6px;color:var(--tx);padding:9px 12px;font-size:11px;font-family:'JetBrains Mono',monospace;outline:none;width:100%;transition:border .2s}
+.modal-input:focus{border-color:var(--acc)}
+.modal-input::placeholder{color:var(--tx2)}
+.tg-toggle{width:38px;height:22px;border-radius:11px;border:none;cursor:pointer;transition:all .3s;position:relative;flex-shrink:0}
+/* Install banner */
+.install-banner{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid var(--bd2);border-radius:12px;padding:14px 18px;z-index:50;display:flex;gap:12px;align-items:center;font-size:11px;max-width:300px;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--bd);border-radius:10px;padding:16px}
+.stat-card{background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:12px 10px;cursor:pointer;text-align:center;transition:all .2s}
+.stat-card:hover{border-color:var(--bd2)}
+/* Table */
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{text-align:left;padding:5px 6px;color:var(--tx3);font-size:8px;letter-spacing:1px;font-weight:600;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.data-table td{padding:6px 6px;border-bottom:1px solid var(--bg3);font-family:'JetBrains Mono',monospace}
+.data-table thead tr{border-bottom:1px solid var(--bd)}
+.th-sort{cursor:pointer;user-select:none}
+.th-sort:hover{color:var(--acc)!important}
+/* Misc */
+.search-input{background:var(--bg2);border:1px solid var(--bd2);border-radius:6px;color:var(--tx);padding:6px 10px 6px 28px;font-size:11px;font-family:'JetBrains Mono',monospace;outline:none;width:168px;transition:border .2s}
+.search-input:focus{border-color:var(--acc)}
+.search-input::placeholder{color:var(--tx2)}
+.sig-badge{display:inline-block;border-radius:4px;padding:3px 10px;font-size:9px;letter-spacing:1.5px;font-weight:700;white-space:nowrap;font-family:'JetBrains Mono',monospace}
+.prog-bar{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.tf-scroll{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+.tf-scroll::-webkit-scrollbar{height:2px}
+.section-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--txb);letter-spacing:.2px}
+.section-sub{font-size:9px;color:var(--tx2);letter-spacing:2px;margin-top:3px;font-family:'JetBrains Mono',monospace}
+
+
+/* Ticker */
+@keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+.ticker-wrap { overflow:hidden; background:var(--bg3); border-top:1px solid var(--bd); border-bottom:1px solid var(--bd); padding:6px 0; width:100%; }
+.ticker-inner { display:flex; width:max-content; animation:ticker 60s linear infinite; }
+.ticker-inner:hover { animation-play-state:paused; }
+.ticker-item { padding:0 28px; font-size:11px; font-family:'JetBrains Mono',monospace; color:var(--tx2); letter-spacing:1.5px; white-space:nowrap; border-right:1px solid var(--bd); }
+.ticker-item:last-child { border-right:none; }
+/* Splash */
+@keyframes btc-pulse { 0%,100%{text-shadow:0 0 20px #f7931a,0 0 40px #f7931a88} 50%{text-shadow:0 0 40px #f7931a,0 0 80px #f7931acc,0 0 120px #f7931a44} }
+@keyframes ring-expand { 0%{transform:scale(.3);opacity:.8} 100%{transform:scale(2.5);opacity:0} }
+@keyframes scan-line { 0%{top:0;opacity:.7} 100%{top:100%;opacity:0} }
+@keyframes splash-progress { from{width:0%} to{width:100%} }
+
+/* Scallop animations */
+@keyframes scallop-spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes radar-ring { 0%{transform:scale(.4);opacity:.7} 100%{transform:scale(2.2);opacity:0} }
+@keyframes radar-sweep { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes splash-bar { from{width:0%} to{width:100%} }
+
+/* ── Music Player ── */
+.music-player{position:fixed;bottom:20px;left:16px;z-index:999;display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--bd2);border-radius:40px;padding:8px 14px 8px 10px;box-shadow:0 4px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);transition:all .3s}
+.music-player:hover{border-color:var(--acc)}
+.music-player-mini{position:fixed;bottom:20px;left:16px;z-index:999;background:var(--bg2);border:1px solid var(--acc);border-radius:24px;padding:6px 10px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(0,229,255,.15);cursor:pointer;transition:all .3s}
+.music-btn{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--acc);background:var(--accD);color:var(--acc);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;transition:all .2s}
+.music-btn:hover{background:var(--acc);color:var(--bg)}
+.music-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.music-title{font-size:9px;color:var(--tx);font-family:'JetBrains Mono',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;font-weight:600}
+.music-sub{font-size:8px;color:var(--tx2);font-family:'JetBrains Mono',monospace;letter-spacing:.5px}
+@keyframes eq-bar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.eq-bar{width:2px;border-radius:1px;background:var(--acc);transform-origin:bottom;display:inline-block;margin:0 1px}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+/* ════════════════════════════════════════
+   CONFIG
+════════════════════════════════════════ */
+const FAPI  = "https://fapi.binance.com";
+const PAGE_SIZE = 15;
+
+const TIMEFRAMES = [
+  { label:'1s', val:'1s' },
+  { label:'1m', val:'1m' },
+  { label:'3m', val:'3m' },
+  { label:'5m', val:'5m' },
+  { label:'15m',val:'15m'},
+  { label:'30m',val:'30m'},
+  { label:'1h', val:'1h' },
+  { label:'2h', val:'2h' },
+  { label:'4h', val:'4h' },
+  { label:'1d', val:'1d' },
+  { label:'1w', val:'1w' },
+  { label:'1M', val:'1M' },
+];
+
+/* ════════════════════════════════════════
+   INDICATORS
+════════════════════════════════════════ */
+function calcRSI(closes, period = 14) {
+  if (closes.length < period + 1) return null;
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    d > 0 ? (gains += d) : (losses -= d);
+  }
+  let ag = gains / period, al = losses / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    ag = (ag * (period - 1) + Math.max(d, 0)) / period;
+    al = (al * (period - 1) + Math.max(-d, 0)) / period;
+  }
+  return al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+}
+
+function calcEMA(closes, period) {
+  if (closes.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = closes.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < closes.length; i++) ema = closes[i] * k + ema * (1 - k);
+  return ema;
+}
+
+function calcATR(klines, period = 14) {
+  if (klines.length < period + 1) return null;
+  const trs = [];
+  for (let i = 1; i < klines.length; i++) {
+    const h = +klines[i][2], l = +klines[i][3], pc = +klines[i - 1][4];
+    trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+  }
+  let atr = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < trs.length; i++) atr = (atr * (period - 1) + trs[i]) / period;
+  return atr;
+}
+
+function calcDelta(klines) {
+  let buy = 0, sell = 0;
+  klines.forEach(k => {
+    const o = +k[1], h = +k[2], l = +k[3], c = +k[4], v = +k[5];
+    const range = h - l;
+    if (range === 0) { buy += v * 0.5; sell += v * 0.5; return; }
+    const body = Math.abs(c - o);
+    const ratio = c >= o ? Math.min(0.9, 0.5 + body / range * 0.4) : Math.max(0.1, 0.5 - body / range * 0.4);
+    buy += v * ratio; sell += v * (1 - ratio);
+  });
+  const total = buy + sell;
+  return { buy, sell, delta: buy - sell, pct: total > 0 ? ((buy - sell) / total) * 100 : 0 };
+}
+
+function calcVolumeProfile(klines) {
+  if (!klines.length) return {};
+  const allH = klines.map(k => +k[2]), allL = klines.map(k => +k[3]);
+  const minP = Math.min(...allL), maxP = Math.max(...allH);
+  const bins = 24, bSize = (maxP - minP) / bins;
+  if (bSize === 0) return {};
+  const profile = Array.from({ length: bins }, (_, i) => ({ price: minP + (i + 0.5) * bSize, vol: 0 }));
+  klines.forEach(k => {
+    const mid = (+k[2] + +k[3]) / 2, v = +k[5];
+    const idx = Math.min(Math.floor((mid - minP) / bSize), bins - 1);
+    if (idx >= 0) profile[idx].vol += v;
+  });
+  const sorted = [...profile].sort((a, b) => b.vol - a.vol);
+  return { poc: sorted[0].price, hvn: sorted.slice(0, 3).map(p => p.price) };
+}
+
+function calcMarketState(klines) {
+  if (klines.length < 20) return "UNKNOWN";
+  const closes = klines.map(k => +k[4]);
+  const recent = closes.slice(-20);
+  const avg = recent.reduce((a, b) => a + b, 0) / recent.length;
+  const h = Math.max(...recent), l = Math.min(...recent);
+  const rangeRatio = (h - l) / avg;
+  const ema9 = calcEMA(closes, 9), ema21 = calcEMA(closes, 21);
+  const emaDiff = ema9 && ema21 ? Math.abs(ema9 - ema21) / avg : 0;
+  return (emaDiff > 0.002 || rangeRatio > 0.015) ? "IMBALANCE" : "BALANCE";
+}
+
+/* ════════════════════════════════════════
+   MARKET STRUCTURE — HH/HL/LH/LL
+════════════════════════════════════════ */
+function calcMarketStructure(klines) {
+  if (klines.length < 30) return { trend: 'UNKNOWN', swings: [], label: 'UNKNOWN' };
+
+  // Detect swing highs and lows using pivot logic (3-bar pivot)
+  const highs  = klines.map(k => +k[2]);
+  const lows   = klines.map(k => +k[3]);
+  const swingHighs = [];
+  const swingLows  = [];
+
+  for (let i = 2; i < klines.length - 2; i++) {
+    // Swing High: higher than 2 bars each side
+    if (highs[i] > highs[i-1] && highs[i] > highs[i-2] &&
+        highs[i] > highs[i+1] && highs[i] > highs[i+2]) {
+      swingHighs.push({ idx: i, price: highs[i] });
+    }
+    // Swing Low: lower than 2 bars each side
+    if (lows[i] < lows[i-1] && lows[i] < lows[i-2] &&
+        lows[i] < lows[i+1] && lows[i] < lows[i+2]) {
+      swingLows.push({ idx: i, price: lows[i] });
+    }
+  }
+
+  // Need at least 2 swing highs and 2 swing lows to determine trend
+  if (swingHighs.length < 2 || swingLows.length < 2) {
+    return { trend: 'UNKNOWN', swingHighs, swingLows, label: 'UNKNOWN' };
+  }
+
+  // Get last 2 swing highs and lows
+  const sh = swingHighs.slice(-2); // [prev, last]
+  const sl = swingLows.slice(-2);  // [prev, last]
+
+  const HH = sh[1].price > sh[0].price; // Higher High
+  const LH = sh[1].price < sh[0].price; // Lower High
+  const HL = sl[1].price > sl[0].price; // Higher Low
+  const LL = sl[1].price < sl[0].price; // Lower Low
+
+  let trend, label, structurePoints;
+
+  if (HH && HL) {
+    trend = 'UPTREND';
+    label = 'HH + HL 📈';
+    structurePoints = { lastHH: sh[1], lastHL: sl[1] };
+  } else if (LH && LL) {
+    trend = 'DOWNTREND';
+    label = 'LH + LL 📉';
+    structurePoints = { lastLH: sh[1], lastLL: sl[1] };
+  } else if (LH && HL) {
+    trend = 'SIDEWAYS';
+    label = 'LH + HL ↔';
+    structurePoints = {};
+  } else if (HH && LL) {
+    trend = 'VOLATILE';
+    label = 'HH + LL ⚡';
+    structurePoints = {};
+  } else {
+    trend = 'UNKNOWN';
+    label = 'UNDEFINED';
+    structurePoints = {};
+  }
+
+  return {
+    trend,
+    label,
+    HH, LH, HL, LL,
+    swingHighs,
+    swingLows,
+    lastSwingHigh: sh[1],
+    lastSwingLow:  sl[1],
+    prevSwingHigh: sh[0],
+    prevSwingLow:  sl[0],
+    ...structurePoints,
+  };
+}
+
+function calcSignal(rsi, ema9, ema21, delta, state, ms) {
+  if (!rsi || !ema9 || !ema21 || state === "BALANCE") return "WAIT";
+  if (rsi >= 75) return "OVERBOUGHT";
+  if (rsi <= 25) return "OVERSOLD";
+
+  // Market structure filter — only trade in trend direction
+  const msOkLong  = !ms || ms.trend === 'UPTREND'   || ms.trend === 'UNKNOWN';
+  const msOkShort = !ms || ms.trend === 'DOWNTREND'  || ms.trend === 'UNKNOWN';
+  // Sideways/Volatile → wait for clear structure
+  const msSideway = ms && (ms.trend === 'SIDEWAYS' || ms.trend === 'VOLATILE');
+  if (msSideway) return "WAIT";
+
+  if (ema9 > ema21 && rsi > 50 && rsi < 75 && delta.pct > 5 && msOkLong)  return "LONG";
+  if (ema9 < ema21 && rsi < 50 && rsi > 25 && delta.pct < -5 && msOkShort) return "SHORT";
+  return "NEUTRAL";
+}
+
+const MAX_SL_PCT = 0.01; // max 1% SL for leverage trading
+
+const TF_SECONDS = {
+  '1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,
+  '1h':3600,'2h':7200,'4h':14400,'1d':86400,'1w':604800,'1M':2592000
+};
+const SIGNAL_CANDLES = 3; // candles before signal expires
+
+function calcEntryLevels(signal, price, klines, vp) {
+  if (!signal || signal === "WAIT" || signal === "NEUTRAL" || signal === "OVERBOUGHT" || signal === "OVERSOLD") return null;
+  const recent = klines.slice(-10);
+
+  if (signal === "LONG") {
+    const rawSl    = Math.min(...recent.map(k => +k[3]));
+    const swingLow = rawSl; // keep raw swing for reason
+    const sl       = Math.max(rawSl, price * (1 - MAX_SL_PCT));
+    const risk     = price - sl;
+    if (risk <= 0) return null;
+    const tp1 = price + risk * 1;   // RR 1:1
+    const tp3 = price + risk * 3;   // RR 1:3
+    // TP2: nearest HVN above entry, else RR 1:2
+    const hvnsAbove = (vp && vp.hvn || []).filter(h => h > price).sort((a,b) => a - b);
+    const tp2 = hvnsAbove.length ? hvnsAbove[0] : price + risk * 2;
+    const slCapped = sl > rawSl;
+    // Entry zone: from recent candle avg body, min 0.1% max 0.4% pullback
+    const recentRange = recent.map(k => +k[2] - +k[3]);
+    const avgRange = recentRange.reduce((a,b) => a+b, 0) / recentRange.length;
+    const zoneSize = Math.min(Math.max(avgRange * 0.4, price * 0.001), price * 0.004);
+    const zoneHigh = price;
+    const zoneLow  = price - zoneSize;
+    const invalidAbove = price + price * 0.005; // if price goes >0.5% above entry = expired
+    return { entry: price, sl, tp: price + risk * 2, tp1, tp2, tp3, risk, swingLow, swingHigh: null, slCapped, zoneHigh, zoneLow, invalidAbove, invalidBelow: null };
+  }
+
+  if (signal === "SHORT") {
+    const rawSl     = Math.max(...recent.map(k => +k[2]));
+    const swingHigh = rawSl;
+    const sl        = Math.min(rawSl, price * (1 + MAX_SL_PCT));
+    const risk      = sl - price;
+    if (risk <= 0) return null;
+    const tp1 = price - risk * 1;
+    const tp3 = price - risk * 3;
+    const hvnsBelow = (vp && vp.hvn || []).filter(h => h < price).sort((a,b) => b - a);
+    const tp2 = hvnsBelow.length ? hvnsBelow[0] : price - risk * 2;
+    const slCapped = sl < rawSl;
+    const recentRange = recent.map(k => +k[2] - +k[3]);
+    const avgRange = recentRange.reduce((a,b) => a+b, 0) / recentRange.length;
+    const zoneSize = Math.min(Math.max(avgRange * 0.4, price * 0.001), price * 0.004);
+    const zoneLow  = price;
+    const zoneHigh = price + zoneSize;
+    const invalidBelow = price - price * 0.005; // if price goes >0.5% below entry = expired
+    return { entry: price, sl, tp: price - risk * 2, tp1, tp2, tp3, risk, swingHigh, swingLow: null, slCapped, zoneLow, zoneHigh, invalidBelow, invalidAbove: null };
+  }
+  return null;
+}
+
+/* ════════════════════════════════════════
+   MAX LEVERAGE CALCULATOR
+════════════════════════════════════════ */
+function calcMaxLeverage(klines, volume) {
+  if (!klines || klines.length < 20) return { lev: 1, label: 'ULTRA-LOW', color: '#ff4466', reason: 'Insufficient data' };
+
+  // Volatility: avg true range % over last 20 candles
+  let atrPct = 0;
+  for (let i = 1; i < Math.min(20, klines.length); i++) {
+    const h = +klines[i][2], l = +klines[i][3], c = +klines[i-1][4];
+    const tr = Math.max(h-l, Math.abs(h-c), Math.abs(l-c));
+    atrPct += (tr / c) * 100;
+  }
+  atrPct = atrPct / Math.min(19, klines.length - 1);
+
+  // Volume score (normalized)
+  const volScore = volume >= 500e6 ? 3 : volume >= 100e6 ? 2 : volume >= 30e6 ? 1 : 0;
+
+  // Max leverage logic: lower volatility + higher volume = safer = more leverage
+  let lev, label, color, reason;
+  if      (atrPct < 0.3 && volScore >= 2) { lev=40; label='VERY HIGH'; color='#00ff88'; reason=`Vol: low (${atrPct.toFixed(2)}%)` }
+  else if (atrPct < 0.5 && volScore >= 2) { lev=25; label='HIGH';      color='#00ff88'; reason=`Vol: low (${atrPct.toFixed(2)}%)` }
+  else if (atrPct < 0.5 && volScore >= 1) { lev=20; label='HIGH';      color='#00dd77'; reason=`Vol: low (${atrPct.toFixed(2)}%)` }
+  else if (atrPct < 0.8 && volScore >= 2) { lev=15; label='MEDIUM';    color='#ffaa33'; reason=`Vol: mid (${atrPct.toFixed(2)}%)` }
+  else if (atrPct < 0.8 && volScore >= 1) { lev=10; label='MEDIUM';    color='#ffaa33'; reason=`Vol: mid (${atrPct.toFixed(2)}%)` }
+  else if (atrPct < 1.2 && volScore >= 1) { lev=7;  label='LOW';       color='#ff8844'; reason=`Vol: high (${atrPct.toFixed(2)}%)` }
+  else if (atrPct < 1.5)                  { lev=5;  label='LOW';       color='#ff6633'; reason=`Vol: high (${atrPct.toFixed(2)}%)` }
+  else if (atrPct < 2.5)                  { lev=3;  label='VERY LOW';  color='#ff4466'; reason=`Vol: extreme (${atrPct.toFixed(2)}%)` }
+  else                                     { lev=1;  label='DANGER';   color='#ff2244'; reason=`Vol: extreme (${atrPct.toFixed(2)}%)` }
+
+  return { lev, label, color, reason };
+}
+
+/* ════════════════════════════════════════
+   SCALLOP HUNTER — SNIPER SIGNAL
+════════════════════════════════════════ */
+function calcSniperSignal(klines) {
+  if (klines.length < 55) return null;
+  const closes = klines.map(k => +k[4]);
+  const ema9  = calcEMA(closes, 9);
+  const ema21 = calcEMA(closes, 21);
+  const ema50 = calcEMA(closes, 50);
+  const rsi   = calcRSI(closes);
+  const atr   = calcATR(klines);
+  const price = closes[closes.length - 1];
+  if (!ema9 || !ema21 || !ema50 || !rsi || !atr) return null;
+
+  const prevRsi = calcRSI(closes.slice(0, -1));
+  const ms      = calcMarketStructure(klines);
+  let dir = null, confidence = 0;
+
+  const msUpOk   = ms.trend === 'UPTREND'   || ms.trend === 'UNKNOWN';
+  const msDnOk   = ms.trend === 'DOWNTREND'  || ms.trend === 'UNKNOWN';
+  const msSideway = ms.trend === 'SIDEWAYS'  || ms.trend === 'VOLATILE';
+
+  if (!msSideway && ema9 > ema21 && price > ema21 && rsi > 40 && rsi < 70 && msUpOk) {
+    dir = 'BUY';
+    confidence = Math.min(95, 45
+      + (ema9 > ema50 ? 15 : 0)
+      + (rsi > 50 ? 10 : 5)
+      + (prevRsi && rsi > prevRsi ? 10 : 0)
+      + Math.max(0, Math.min(15, (rsi - 40) * 0.75))
+      + (ms.trend === 'UPTREND' ? 10 : 0) // bonus for confirmed uptrend
+    );
+  } else if (!msSideway && ema9 < ema21 && price < ema21 && rsi < 60 && rsi > 30 && msDnOk) {
+    dir = 'SELL';
+    confidence = Math.min(95, 45
+      + (ema9 < ema50 ? 15 : 0)
+      + (rsi < 50 ? 10 : 5)
+      + (prevRsi && rsi < prevRsi ? 10 : 0)
+      + Math.max(0, Math.min(15, (60 - rsi) * 0.75))
+      + (ms.trend === 'DOWNTREND' ? 10 : 0) // bonus for confirmed downtrend
+    );
+  }
+
+  if (!dir) return null;
+  // Cap SL at max 1% from entry (leverage-safe)
+  const rawSl = dir === 'BUY' ? price - atr * 1.5 : price + atr * 1.5;
+  const sl    = dir === 'BUY'
+    ? Math.max(rawSl, price * (1 - MAX_SL_PCT))
+    : Math.min(rawSl, price * (1 + MAX_SL_PCT));
+  const risk  = Math.abs(price - sl);
+  const tp    = dir === 'BUY' ? price + risk * 2 : price - risk * 2;
+  return { dir, entry: price, sl, tp, atr, confidence: Math.round(confidence), ema9, ema21, rsi, ms };
+}
+
+/* ════════════════════════════════════════
+   BACKTEST ENGINE
+════════════════════════════════════════ */
+function simulateTrade(klines, fromIdx, signal, levels) {
+  for (let i = fromIdx; i < Math.min(fromIdx + 80, klines.length); i++) {
+    const h = +klines[i][2], l = +klines[i][3];
+    if (signal === 'LONG') {
+      if (l <= levels.sl) return 'LOSS';
+      if (h >= levels.tp) return 'WIN';
+    } else {
+      if (h >= levels.sl) return 'LOSS';
+      if (l <= levels.tp) return 'WIN';
+    }
+  }
+  return 'TIMEOUT';
+}
+
+function runBacktest(klines, initialBalance = 1000) {
+  const trades = [];
+  let balance = initialBalance;
+  let skipUntil = 0;
+  const RISK_PCT = 0.02;
+
+  for (let i = 55; i < klines.length - 30 && trades.length < 250; i++) {
+    if (i < skipUntil) continue;
+    const closes = klines.slice(0, i + 1).map(k => +k[4]);
+    const rsi   = calcRSI(closes);
+    const ema9  = calcEMA(closes, 9);
+    const ema21 = calcEMA(closes, 21);
+    const delta = calcDelta(klines.slice(Math.max(0, i - 20), i + 1));
+    const state = calcMarketState(klines.slice(Math.max(0, i - 20), i + 1));
+    const signal = calcSignal(rsi, ema9, ema21, delta, state);
+
+    if (signal === 'LONG' || signal === 'SHORT') {
+      const price  = +klines[i][4];
+      const levels = calcEntryLevels(signal, price, klines.slice(Math.max(0, i - 10), i + 1));
+      if (levels) {
+        const result = simulateTrade(klines, i + 1, signal, levels);
+        const risk   = balance * RISK_PCT;
+        const pnl    = result === 'WIN' ? risk * 2 : result === 'LOSS' ? -risk : -risk * 0.25;
+        balance     += pnl;
+        trades.push({
+          idx: i, signal, entry: price,
+          sl: levels.sl, tp: levels.tp,
+          result, pnl, balance,
+          date: new Date(+klines[i][0]).toLocaleDateString('en-US', { month:'short', day:'numeric' }),
+        });
+        skipUntil = i + (result === 'TIMEOUT' ? 15 : 8);
+      }
+    }
+  }
+  return trades;
+}
+
+/* ════════════════════════════════════════
+   API — BINANCE FUTURES
+════════════════════════════════════════ */
+async function getTopSymbols(n = 100) {
+  const res = await fetch(`${FAPI}/fapi/v1/ticker/24hr`);
+  if (!res.ok) throw new Error('api-error');
+  const data = await res.json();
+  return data
+    .filter(t => t.symbol.endsWith('USDT') && parseFloat(t.quoteVolume) > 0)
+    .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
+    .slice(0, n)
+    .map(t => ({ symbol: t.symbol, price: parseFloat(t.lastPrice), change: parseFloat(t.priceChangePercent), volume: parseFloat(t.quoteVolume) }));
+}
+
+async function getKlines(symbol, interval, limit = 60) {
+  const res = await fetch(`${FAPI}/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+  return res.json();
+}
+
+/* ════════════════════════════════════════
+   TELEGRAM
+════════════════════════════════════════ */
+async function sendTelegram(token, chatId, message) {
+  const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chatId, text: message, parse_mode: 'HTML' }),
+  });
+  return res.json();
+}
+
+function buildTgMsg(r) {
+  const lv      = r.levels;
+  const isLong  = r.signal === 'LONG';
+  const emoji   = isLong ? '🟢' : '🔴';
+  const dir     = isLong ? 'LONG 📈' : 'SHORT 📉';
+  const fp      = fmtPrice;
+  const pct     = (a, b) => ((Math.abs(a - b) / b) * 100).toFixed(2);
+  const lev     = r.leverage;
+
+  let msg = '';
+
+  // ── Header ──
+  msg += `${emoji} <b>SCALLOP SCAN · ${dir}</b>\n`;
+  msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+  msg += `<b>Pair:</b> ${r.symbol}  |  <b>TF:</b> ${r.tf || '—'}\n`;
+  msg += `<b>Price:</b> ${fp(r.price)}\n\n`;
+
+  if (lv) {
+    const slPct  = pct(lv.sl,  lv.entry);
+    const tp1Pct = pct(lv.tp1, lv.entry);
+    const tp2Pct = pct(lv.tp2, lv.entry);
+    const tp3Pct = pct(lv.tp3, lv.entry);
+    const swingRef = isLong ? lv.swingLow : lv.swingHigh;
+
+    // ── Entry ──
+    msg += `<b>📍 ENTRY ZONE — ${fp(lv.zoneLow)} – ${fp(lv.zoneHigh)}</b>\n`;
+    msg += `<b>Limit Order:</b> ${fp(lv.entry)} (mid zone)\n`;
+    msg += `<i>EMA9 (${fp(r.ema9)}) ${isLong ? '>' : '<'} EMA21 (${fp(r.ema21)}) — `;
+    msg += `${isLong ? 'bullish crossover, upward momentum confirmed' : 'bearish crossover, downward momentum confirmed'}. `;
+    msg += `RSI at ${r.rsi ? r.rsi.toFixed(1) : '—'} (${isLong ? 'bullish zone 50–75' : 'bearish zone 25–50'}). `;
+    msg += `Volume Delta ${r.delta && r.delta.pct > 0 ? '+' : ''}${r.delta ? r.delta.pct.toFixed(1) : '—'}% — `;
+    msg += `${isLong ? 'buy-side pressure dominant' : 'sell-side pressure dominant'}. `;
+    msg += `Market state: IMBALANCE (trending condition active).</i>\n\n`;
+
+    // ── Order Instructions ──
+    msg += `<b>📋 ORDER INSTRUCTIONS</b>\n`;
+    msg += `① Place <b>limit order</b> at ${fp(lv.entry)} (or anywhere in zone ${fp(lv.zoneLow)} – ${fp(lv.zoneHigh)})\n`;
+    msg += `② Valid for <b>${SIGNAL_CANDLES} candles</b> from signal time\n`;
+    msg += `③ If price pulls back into zone within ${SIGNAL_CANDLES} candles → <b>entry still valid ✅</b>\n`;
+    msg += `④ If price moves <b>${isLong ? 'above' : 'below'} ${fp(isLong ? lv.invalidAbove : lv.invalidBelow)}</b> (>0.5% from entry) → <b>cancel order, skip this signal ❌</b>\n`;
+    msg += `⑤ If ${SIGNAL_CANDLES} candles pass with no fill → <b>cancel order, wait for next signal ⏱</b>\n\n`;
+
+    // ── SL ──
+    msg += `<b>🛑 SL — ${fp(lv.sl)} (-${slPct}%)</b>\n`;
+    msg += `<i>`;
+    if (swingRef) {
+      msg += `Recent swing ${isLong ? 'low' : 'high'} identified at ${fp(swingRef)} over the last 10 candles. `;
+    }
+    if (lv.slCapped) {
+      msg += `Raw swing ${isLong ? 'low' : 'high'} exceeded the 1% leverage-safe limit — SL capped at ${slPct}% from entry to protect against liquidation on leveraged positions. `;
+    } else {
+      msg += `SL placed just beyond the swing ${isLong ? 'low' : 'high'} to avoid normal price noise. `;
+    }
+    msg += `If price breaches this level, the setup is invalidated.</i>\n\n`;
+
+    // ── TP1 ──
+    msg += `<b>🎯 TP1 — ${fp(lv.tp1)} (+${tp1Pct}%)  ·  RR 1:1</b>\n`;
+    msg += `<i>Conservative first target at 1:1 risk-reward ratio. `;
+    msg += `Recommended to close 30–50% of position here and move SL to breakeven. `;
+    msg += `Risk-free from this point forward.</i>\n\n`;
+
+    // ── TP2 ──
+    const tp2IsVP = r.vp && r.vp.hvn && r.vp.hvn.some(h => Math.abs(h - lv.tp2) / lv.entry < 0.005);
+    msg += `<b>🎯 TP2 — ${fp(lv.tp2)} (+${tp2Pct}%)  ·  ${tp2IsVP ? 'Volume Profile HVN' : 'RR 1:2'}</b>\n`;
+    msg += `<i>`;
+    if (tp2IsVP) {
+      msg += `High Volume Node (HVN) detected at this level from volume profile analysis. `;
+      msg += `Price tends to react at HVN zones — significant liquidity and historical trading activity present. `;
+      msg += `Close another 30–40% of position here.</i>\n\n`;
+    } else {
+      msg += `Standard 1:2 risk-reward target. `;
+      msg += `No strong volume profile level nearby — momentum continuation required. `;
+      msg += `Close another 30–40% of position here.</i>\n\n`;
+    }
+
+    // ── TP3 ──
+    msg += `<b>🎯 TP3 — ${fp(lv.tp3)} (+${tp3Pct}%)  ·  RR 1:3</b>\n`;
+    msg += `<i>Extended target at 1:3 risk-reward. Hold remaining position only if TP1 and TP2 are hit cleanly `;
+    msg += `and momentum remains strong (RSI not yet ${isLong ? 'overbought >75' : 'oversold <25'}). `;
+    msg += `Trail SL aggressively at this stage.</i>\n\n`;
+
+    // ── Indicators ──
+    msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+    msg += `<b>📊 INDICATORS</b>\n`;
+    msg += `RSI: ${r.rsi ? r.rsi.toFixed(1) : '—'}  |  EMA9: ${fp(r.ema9)}  |  EMA21: ${fp(r.ema21)}\n`;
+    msg += `Delta: ${r.delta ? (r.delta.pct > 0 ? '+' : '') + r.delta.pct.toFixed(1) + '%' : '—'}`;
+    msg += `  |  State: ${r.marketState}\n`;
+    if (lev) msg += `Max Leverage: <b>${lev.lev}x</b> (${lev.label}) — ${lev.reason}\n`;
+    msg += `Vol Profile POC: ${r.vp && r.vp.poc ? fp(r.vp.poc) : '—'}\n`;
+  }
+
+  msg += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+  msg += `<i>⚠ For analysis reference only. Not financial advice.\n`;
+  msg += `scallopscan.trade — scallop do your magic 🪄</i>`;
+
+  return msg;
+}
+
+/* ════════════════════════════════════════
+   HUNTER TELEGRAM MESSAGE
+════════════════════════════════════════ */
+function buildHunterTgMsg(r) {
+  const buy  = r.dir === 'BUY';
+  const lv   = r.levels;
+  const lev  = r.leverage;
+  const fp   = fmtPrice;
+  const pct  = (a, b) => ((Math.abs(a - b) / b) * 100).toFixed(2);
+
+  let msg = '';
+  msg += `${buy ? '🟢' : '🔴'} <b>SCALLOP HUNTER · ${buy ? 'BUY 📈' : 'SELL 📉'}</b>\n`;
+  msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+  msg += `<b>Pair:</b> ${r.symbol}  |  <b>TF:</b> ${r.tf || '—'}\n`;
+  msg += `<b>Price:</b> ${fp(r.price)}  |  <b>Confidence:</b> ${r.confidence}%\n\n`;
+
+  msg += `<b>📍 ENTRY ZONE — ${lv ? fp(lv.zoneLow) + ' – ' + fp(lv.zoneHigh) : fp(r.entry)}</b>\n`;
+  msg += `<i>EMA9 (${fp(r.ema9)}) ${buy ? '>' : '<'} EMA21 (${fp(r.ema21)}) — ${buy ? 'bullish' : 'bearish'} crossover confirmed. `;
+  msg += `RSI at ${r.rsi ? r.rsi.toFixed(1) : '—'} (${buy ? '40–70 bullish' : '30–60 bearish'} zone). `;
+  msg += `ATR: ${fp(r.atr)} — volatility measured for SL/TP calculation.</i>\n\n`;
+
+  msg += `<b>📋 ORDER INSTRUCTIONS</b>\n`;
+  msg += `① Place <b>limit order</b> at ${fp(r.entry)}${lv ? ' (zone: ' + fp(lv.zoneLow) + ' – ' + fp(lv.zoneHigh) + ')' : ''}\n`;
+  msg += `② Valid for <b>${SIGNAL_CANDLES} candles</b> from signal time\n`;
+  msg += `③ Price pulls back into zone → <b>entry still valid ✅</b>\n`;
+  msg += `④ Price moves ${buy ? 'above' : 'below'} ${lv ? fp(buy ? lv.invalidAbove : lv.invalidBelow) : 'zone'} → <b>cancel ❌</b>\n\n`;
+
+  if (lv) {
+    msg += `<b>🛑 SL — ${fp(lv.sl)} (-${pct(lv.sl, lv.entry)}%)</b>\n`;
+    msg += `<i>Recent swing ${buy ? 'low' : 'high'}${lv.slCapped ? ' — capped at 1% (leverage-safe)' : ' — placed beyond price structure'}. `;
+    msg += `Setup invalidated if breached.</i>\n\n`;
+
+    msg += `<b>🎯 TP1 — ${fp(lv.tp1)} (+${pct(lv.tp1, lv.entry)}%)  · RR 1:1</b>\n`;
+    msg += `<i>Close 30–50% here, move SL to breakeven.</i>\n\n`;
+
+    const tp2IsVP = r.vp && r.vp.hvn && r.vp.hvn.some(h => Math.abs(h - lv.tp2) / lv.entry < 0.005);
+    msg += `<b>🎯 TP2 — ${fp(lv.tp2)} (+${pct(lv.tp2, lv.entry)}%)  · ${tp2IsVP ? 'Vol Profile HVN' : 'RR 1:2'}</b>\n`;
+    msg += `<i>${tp2IsVP ? 'HVN level — high liquidity zone, expect reaction.' : 'Standard 1:2 target.'} Close 30–40% here.</i>\n\n`;
+
+    msg += `<b>🎯 TP3 — ${fp(lv.tp3)} (+${pct(lv.tp3, lv.entry)}%)  · RR 1:3</b>\n`;
+    msg += `<i>Extended target. Hold remainder only if momentum stays strong.</i>\n\n`;
+  } else {
+    msg += `<b>🛑 SL — ${fp(r.sl)}</b>  |  <b>🎯 TP — ${fp(r.tp)}</b>\n\n`;
+  }
+
+  msg += `━━━━━━━━━━━━━━━━━━━━\n`;
+  msg += `<b>📊 INDICATORS</b>\n`;
+  msg += `RSI: ${r.rsi ? r.rsi.toFixed(1) : '—'}  |  EMA9: ${fp(r.ema9)}  |  EMA21: ${fp(r.ema21)}\n`;
+  msg += `ATR: ${fp(r.atr)}  |  Confidence: ${r.confidence}%\n`;
+  msg += `Structure: <b>${r.ms ? r.ms.label : '—'}</b>\n`;
+  if (lev) msg += `Max Leverage: <b>${lev.lev}x</b> (${lev.label}) — ${lev.reason}\n`;
+  msg += `\n<i>⚠ For analysis reference only. Not financial advice.\n`;
+  msg += `scallopscan.trade — scallop do your magic 🪄</i>`;
+  return msg;
+}
+
+/* ════════════════════════════════════════
+   FORMAT
+════════════════════════════════════════ */
+const fmtVol   = v => v >= 1e9 ? `${(v/1e9).toFixed(1)}B` : v >= 1e6 ? `${(v/1e6).toFixed(1)}M` : `${(v/1e3).toFixed(1)}K`;
+const fmtPrice = p => p >= 1000 ? p.toFixed(2) : p >= 1 ? p.toFixed(4) : p.toFixed(6);
+const fmtPct   = p => `${p >= 0 ? '+' : ''}${p.toFixed(2)}%`;
+
+const SIG_STYLE = {
+  LONG:       { bg:'var(--longD)',  color:'var(--long)',  border:'var(--long)'   },
+  SHORT:      { bg:'var(--shortD)', color:'var(--short)', border:'var(--short)'  },
+  OVERBOUGHT: { bg:'rgba(247,147,26,.12)', color:'var(--warn)', border:'var(--warn)'   },
+  OVERSOLD:   { bg:'rgba(196,174,255,.1)', color:'var(--purple)', border:'var(--purple)' },
+  NEUTRAL:    { bg:'var(--bg3)', color:'var(--tx2)', border:'var(--bd2)' },
+  WAIT:       { bg:'var(--bg3)', color:'var(--tx3)', border:'var(--bd)'  },
+};
+const STATE_COLOR = { IMBALANCE:'var(--acc)', BALANCE:'var(--tx2)', UNKNOWN:'var(--tx3)' }; // accent = periwinkle
+
+/* ════════════════════════════════════════
+   MICRO COMPONENTS
+════════════════════════════════════════ */
+function Sparkline({ data, up }) {
+  if (!data || data.length < 2) return null;
+  const w = 72, h = 24, min = Math.min(...data), max = Math.max(...data), range = max - min || 1;
+  const pts = data.map((v, i) => `${(i/(data.length-1))*w},${h-((v-min)/range)*h}`).join(' ');
+  return (
+    <svg width={w} height={h}>
+      <polyline fill="none" stroke={up ? 'var(--long)' : 'var(--short)'} strokeWidth="1.5" strokeOpacity=".65" points={pts}/>
+    </svg>
+  );
+}
+
+function RSIBar({ v }) {
+  if (v == null) return <span style={{color:'var(--tx3)',fontSize:11}}>—</span>;
+  const c = v > 70 ? 'var(--short)' : v < 30 ? 'var(--purple)' : v > 55 ? 'var(--long)' : v < 45 ? 'var(--warn)' : 'var(--tx2)';
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:6}}>
+      <div className="prog-bar" style={{width:44}}><div className="prog-fill" style={{width:`${v}%`,background:c}}/></div>
+      <span style={{color:c,fontSize:10,minWidth:28}}>{v.toFixed(0)}</span>
+    </div>
+  );
+}
+
+function DeltaBar({ pct }) {
+  if (pct === undefined) return <span style={{color:'var(--tx3)',fontSize:11}}>—</span>;
+  const abs = Math.min(Math.abs(pct), 30), c = pct > 0 ? 'var(--long)' : 'var(--short)';
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:6}}>
+      <div style={{width:44,height:3,background:'var(--bg3)',borderRadius:2,overflow:'hidden',position:'relative'}}>
+        <div style={{position:'absolute',left:'50%',width:`${abs*1.67}%`,height:'100%',background:c,transform:pct>0?'none':'translateX(-100%)',transition:'width .5s'}}/>
+      </div>
+      <span style={{color:c,fontSize:10,minWidth:44}}>{pct>0?'+':''}{pct.toFixed(1)}%</span>
+    </div>
+  );
+}
+
+function ConfBar({ v }) {
+  const c = v >= 75 ? 'var(--long)' : v >= 55 ? 'var(--warn)' : 'var(--short)';
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:6}}>
+      <div className="prog-bar" style={{width:50}}><div className="prog-fill" style={{width:`${v}%`,background:c}}/></div>
+      <span style={{color:c,fontSize:10,fontWeight:600}}>{v}%</span>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   TELEGRAM MODAL
+════════════════════════════════════════ */
+function TelegramModal({ onClose }) {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('scalpscan_tg') || '{}'); } catch { return {}; } })();
+  const [token,  setToken]  = useState(saved.token  || '');
+  const [chatId, setChatId] = useState(saved.chatId || '');
+  const [enabled,setEnabled]= useState(saved.enabled|| false);
+  const [testing,setTesting]= useState(false);
+  const [result, setResult] = useState(null);
+
+  const save = () => { localStorage.setItem('scalpscan_tg', JSON.stringify({ token, chatId, enabled })); onClose(); };
+  const test = async () => {
+    if (!token || !chatId) { setResult({ ok:false, msg:'Token & Chat ID are required.' }); return; }
+    setTesting(true); setResult(null);
+    try {
+      const res = await sendTelegram(token, chatId, '✅ <b>Scallop Scan</b>\n\nConnection successful! scallop do your magic 🪄\n\n<i>scallopscan.trade</i>');
+      setResult(res.ok ? { ok:true, msg:'Success! Check your Telegram.' } : { ok:false, msg: res.description || 'Failed.' });
+    } catch { setResult({ ok:false, msg:'Network error.' }); }
+    setTesting(false);
+  };
+
+  return (
+    <div className="modal-bg" onClick={e => { if (e.target.classList.contains('modal-bg')) onClose(); }}>
+      <div className="modal fade-in">
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:20}}>
+          <div>
+            <div style={{fontSize:15,fontWeight:700,color:'var(--txb)',fontFamily:'Syne,sans-serif'}}>✈️ Telegram Alerts</div>
+            <div style={{fontSize:9,color:'var(--tx2)',marginTop:3,letterSpacing:1.5}}>REAL-TIME LONG / SHORT SIGNAL ALERTS</div>
+          </div>
+          <button onClick={onClose} style={{background:'none',border:'none',color:'var(--tx2)',cursor:'pointer',fontSize:18,lineHeight:1}}>✕</button>
+        </div>
+
+        {/* PWA notice */}
+        <div style={{marginBottom:16,padding:'12px 14px',background:'var(--accD)',border:'1px solid var(--acc)',borderRadius:8,fontSize:10,color:'var(--tx)',lineHeight:1.8}}>
+          <div style={{color:'var(--acc)',fontWeight:700,marginBottom:5,letterSpacing:.5}}>📱 Stay Connected 24/7</div>
+          For uninterrupted signal alerts, <strong>install Scallop Scan as an app on your mobile phone</strong>.
+          Telegram alerts work best paired with the installed PWA — even when your screen is off.
+          <div style={{marginTop:8,fontSize:9,color:'var(--tx2)'}}>
+            On Chrome/Android: tap menu → <strong>Add to Home Screen</strong><br/>
+            On Safari/iOS: tap Share → <strong>Add to Home Screen</strong>
+          </div>
+        </div>
+
+        {/* Toggle */}
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14,padding:'10px 14px',background:'var(--bg)',border:'1px solid var(--bd2)',borderRadius:8}}>
+          <div>
+            <div style={{fontSize:11,color:'var(--tx)'}}>Enable Alerts</div>
+            <div style={{fontSize:9,color:'var(--tx2)',marginTop:2}}>Notify on every new LONG & SHORT signal</div>
+          </div>
+          <button className="tg-toggle" style={{background:enabled?'var(--accD)':'var(--bg3)',border:`1px solid ${enabled?'var(--acc)':'var(--bd2)'}`}} onClick={() => setEnabled(e => !e)}>
+            <div style={{width:14,height:14,borderRadius:'50%',background:enabled?'var(--acc)':'var(--tx2)',position:'absolute',top:3,transition:'left .3s',left:enabled?19:3}}/>
+          </button>
+        </div>
+
+        {/* How to */}
+        <div style={{marginBottom:14,padding:'10px 14px',background:'var(--bg)',border:'1px solid var(--bd)',borderRadius:8,fontSize:10,color:'var(--tx2)',lineHeight:1.85}}>
+          <span style={{color:'var(--acc)'}}>①</span> Open <span style={{color:'var(--tx)'}}>@BotFather</span> on Telegram → <span style={{color:'var(--tx)'}}>/ newbot</span><br/>
+          <span style={{color:'var(--acc)'}}>②</span> Copy the Bot Token provided<br/>
+          <span style={{color:'var(--acc)'}}>③</span> Get your Chat ID via <span style={{color:'var(--tx)'}}>@userinfobot</span>
+        </div>
+
+        <div style={{marginBottom:10}}>
+          <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:1.5,marginBottom:6}}>BOT TOKEN</div>
+          <input className="modal-input" value={token} onChange={e => setToken(e.target.value)} placeholder="1234567890:ABCdef..." type="password"/>
+        </div>
+        <div style={{marginBottom:18}}>
+          <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:1.5,marginBottom:6}}>CHAT ID</div>
+          <input className="modal-input" value={chatId} onChange={e => setChatId(e.target.value)} placeholder="-1001234567890 or 123456789"/>
+        </div>
+
+        {result && (
+          <div style={{marginBottom:12,padding:'8px 12px',background:result.ok?'var(--longD)':'var(--shortD)',border:`1px solid ${result.ok?'var(--long)':'var(--short)'}`,borderRadius:6,fontSize:11,color:result.ok?'var(--long)':'var(--short)'}}>
+            {result.msg}
+          </div>
+        )}
+
+        <div style={{display:'flex',gap:8}}>
+          <button onClick={test} disabled={testing}
+            style={{flex:1,padding:'9px',background:'var(--bg)',border:'1px solid var(--bd2)',borderRadius:6,color:testing?'var(--tx3)':'var(--tx)',cursor:testing?'wait':'pointer',fontSize:11,fontFamily:'JetBrains Mono,monospace'}}>
+            {testing ? 'TESTING...' : 'SEND TEST'}
+          </button>
+          <button onClick={save}
+            style={{flex:2,padding:'9px',background:enabled?'var(--longD)':'var(--bg)',border:`1px solid ${enabled?'var(--long)':'var(--bd2)'}`,borderRadius:6,color:enabled?'var(--long)':'var(--tx)',cursor:'pointer',fontSize:11,fontFamily:'JetBrains Mono,monospace',fontWeight:700}}>
+            SAVE & CLOSE
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   INSTALL BANNER
+════════════════════════════════════════ */
+function InstallBanner({ prompt, onDismiss }) {
+  const [mini, setMini]       = useState(false);
+  const [visible, setVisible] = useState(true);
+
+  // Auto-hide to mini after 5s
+  useEffect(() => {
+    const t = setTimeout(() => setMini(true), 5000);
+    return () => clearTimeout(t);
+  }, []);
+
+  if (!visible) return null;
+
+  if (mini) return (
+    <div style={{
+      position:'fixed', bottom:20, right:16, zIndex:51,
+      background:'var(--bg2)', border:'1px solid var(--acc)',
+      borderRadius:24, padding:'6px 10px',
+      display:'flex', alignItems:'center', gap:8,
+      boxShadow:'0 4px 16px rgba(0,229,255,.15)',
+      cursor:'pointer', transition:'all .3s',
+    }} onClick={() => setMini(false)}>
+      <span style={{fontSize:16}}>📱</span>
+      <span style={{fontSize:9,color:'var(--acc)',fontFamily:'JetBrains Mono,monospace',fontWeight:700}}>INSTALL APP</span>
+    </div>
+  );
+
+  return (
+    <div className="install-banner fade-in">
+      <div style={{fontSize:22}}>📱</div>
+      <div style={{flex:1}}>
+        <div style={{color:'var(--txb)',fontWeight:600,fontSize:11,fontFamily:'Figtree,sans-serif'}}>Install Scallop Scan</div>
+        <div style={{color:'var(--tx2)',fontSize:9,marginTop:2,fontFamily:'JetBrains Mono,monospace'}}>Keep signals running, even offline</div>
+      </div>
+      <div style={{display:'flex',gap:6,flexShrink:0}}>
+        <button onClick={() => { prompt.prompt(); onDismiss(); }}
+          style={{background:'var(--accD)',border:'1px solid var(--acc)',borderRadius:5,color:'var(--acc)',cursor:'pointer',padding:'4px 10px',fontSize:10,fontFamily:'JetBrains Mono,monospace'}}>INSTALL</button>
+        <button onClick={() => setMini(true)}
+          style={{background:'none',border:'1px solid var(--bd2)',borderRadius:5,color:'var(--tx2)',cursor:'pointer',padding:'4px 8px',fontSize:10}}>—</button>
+        <button onClick={() => setVisible(false)}
+          style={{background:'none',border:'none',color:'var(--tx2)',cursor:'pointer',fontSize:13,padding:2}}>✕</button>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   VPN TOAST
+════════════════════════════════════════ */
+function VpnToast({ onRetry, onClose }) {
+  return (
+    <div style={{position:'fixed',top:16,left:'50%',transform:'translateX(-50%)',zIndex:300,width:'calc(100% - 32px)',maxWidth:420,background:'var(--bg2)',border:'1px solid var(--shortD)',borderRadius:12,padding:'14px 16px',boxShadow:'0 4px 32px rgba(255,68,102,.12)',display:'flex',gap:12,alignItems:'flex-start',animation:'fadeIn .4s ease'}}>
+      <div style={{fontSize:22,flexShrink:0}}>🔒</div>
+      <div style={{flex:1}}>
+        <div style={{color:'var(--short)',fontWeight:700,fontSize:12,marginBottom:4}}>No Data Detected</div>
+        <div style={{color:'var(--tx2)',fontSize:10,lineHeight:1.7,fontFamily:'JetBrains Mono,monospace'}}>
+          Binance API may be restricted in your region.<br/>
+          <span style={{color:'var(--tx)'}}>Enable a <span style={{color:'var(--acc)',fontWeight:700}}>VPN</span> Please enable a VPN and refresh.</span>
+        </div>
+        <button onClick={onRetry} style={{marginTop:10,padding:'5px 14px',background:'var(--accD)',border:'1px solid var(--acc)',borderRadius:4,color:'var(--acc)',fontSize:10,cursor:'pointer',fontFamily:'JetBrains Mono,monospace',letterSpacing:1}}>↻ RETRY</button>
+      </div>
+      <button onClick={onClose} style={{background:'none',border:'none',color:'var(--tx2)',cursor:'pointer',fontSize:14,flexShrink:0,padding:2}}>✕</button>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   MARKET SESSIONS
+════════════════════════════════════════ */
+function MarketSessions() {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
+
+  const utcMins = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const inRange = (s, e, m) => e > s ? m >= s && m < e : m >= s || m < e;
+
+  const sessions = [
+    { name:'Sydney',   flag:'🇦🇺', open:'22:00', close:'07:00', s:22*60, e:7*60,  tz:'Australia/Sydney',  pairs:'AUD · NZD · BTC',   vol:'Low–Med', c:'#44aaff' },
+    { name:'Tokyo',    flag:'🇯🇵', open:'00:00', close:'09:00', s:0,     e:9*60,  tz:'Asia/Tokyo',        pairs:'JPY · BTC · ETH',   vol:'Medium',  c:'#ff6644' },
+    { name:'London',   flag:'🇬🇧', open:'07:00', close:'16:00', s:7*60,  e:16*60, tz:'Europe/London',     pairs:'EUR · GBP · ETH',   vol:'High',    c:'var(--acc)' },
+    { name:'New York', flag:'🇺🇸', open:'12:00', close:'21:00', s:12*60, e:21*60, tz:'America/New_York',  pairs:'USD · BTC · ETH',   vol:'Highest', c:'var(--long)' },
+  ];
+
+  const overlap = inRange(12*60, 16*60, utcMins);
+  const utcStr  = now.toLocaleTimeString('en-US', { timeZone:'UTC', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false });
+  const fmt = tz => { try { return now.toLocaleTimeString('en-US', { timeZone:tz, hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }); } catch { return '--:--:--'; }};
+
+  return (
+    <div className="fade-in">
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:16,flexWrap:'wrap',gap:8}}>
+        <div>
+          <div className="section-title">Market Sessions</div>
+          <div className="section-sub">GLOBAL TRADING WINDOWS · FOREX & CRYPTO</div>
+        </div>
+        <div style={{textAlign:'right'}}>
+          <div style={{fontSize:12,color:'var(--acc)',fontFamily:'JetBrains Mono,monospace',fontWeight:700}}>UTC {utcStr}</div>
+          {overlap && <div style={{fontSize:9,color:'var(--warn)',letterSpacing:1,marginTop:3}}>⚡ LONDON / NY OVERLAP · PEAK VOLATILITY</div>}
+        </div>
+      </div>
+
+      {overlap && (
+        <div style={{marginBottom:14,padding:'11px 14px',background:'rgba(255,170,51,.06)',border:'1px solid var(--warn)',borderRadius:8,fontSize:10,color:'var(--warn)',lineHeight:1.7}}>
+          🔥 <strong>London / New York overlap active (12:00–16:00 UTC)</strong> — Highest liquidity window. Prime time for scalping setups on BTC, ETH, and major pairs.
+        </div>
+      )}
+
+      <div style={{overflowX:'auto'}}>
+        <table className="data-table" style={{minWidth:600}}>
+          <thead>
+            <tr><th>SESSION</th><th>OPEN UTC</th><th>CLOSE UTC</th><th>LOCAL TIME</th><th>STATUS</th><th>VOLATILITY</th><th>KEY ASSETS</th></tr>
+          </thead>
+          <tbody>
+            {sessions.map(s => {
+              const active = inRange(s.s, s.e, utcMins);
+              const isOvlp = active && overlap && (s.name === 'London' || s.name === 'New York');
+              const badgeStyle = isOvlp
+                ? { background:'rgba(255,170,51,.1)', border:'1px solid var(--warn)', color:'var(--warn)' }
+                : active
+                  ? { background:'var(--longD)', border:'1px solid var(--long)', color:'var(--long)' }
+                  : { background:'var(--bg3)', border:'1px solid var(--bd)', color:'var(--tx2)' };
+              return (
+                <tr key={s.name} className="row-hover fade-row">
+                  <td>
+                    <div style={{display:'flex',alignItems:'center',gap:8}}>
+                      <div style={{width:8,height:8,borderRadius:'50%',background:active?s.c:'var(--tx3)',boxShadow:active?`0 0 8px ${s.c}`:'none'}}/>
+                      <span style={{color:'var(--txb)',fontWeight:600}}>{s.flag} {s.name}</span>
+                    </div>
+                  </td>
+                  <td style={{color:'var(--tx2)'}}>{s.open}</td>
+                  <td style={{color:'var(--tx2)'}}>{s.close}</td>
+                  <td style={{color:'var(--acc)',fontWeight:600}}>{fmt(s.tz)}</td>
+                  <td><span className="sig-badge" style={{...badgeStyle,fontSize:8,letterSpacing:1}}>{isOvlp?'⚡ OVERLAP':active?'● ACTIVE':'○ CLOSED'}</span></td>
+                  <td style={{color:active?s.c:'var(--tx2)',fontSize:10}}>{s.vol}</td>
+                  <td style={{color:'var(--tx2)',fontSize:9}}>{s.pairs}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* 24h timeline */}
+      <div style={{marginTop:24}}>
+        <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:2,marginBottom:10,fontFamily:'JetBrains Mono,monospace'}}>24-HOUR SESSION MAP (UTC)</div>
+        <div style={{position:'relative',height:36,background:'var(--bg3)',borderRadius:8,overflow:'hidden'}}>
+          {sessions.map(s => {
+            const startPct = (s.s / (24*60)) * 100;
+            const dur = s.e > s.s ? s.e - s.s : 24*60 - s.s + s.e;
+            return (
+              <div key={s.name} style={{position:'absolute',left:`${startPct}%`,width:`${(dur/(24*60))*100}%`,top:4,bottom:4,background:`${s.c}18`,border:`1px solid ${s.c}44`,borderRadius:4,display:'flex',alignItems:'center',justifyContent:'center',fontSize:8,color:s.c,overflow:'hidden',whiteSpace:'nowrap'}}>
+                {s.name}
+              </div>
+            );
+          })}
+          <div style={{position:'absolute',left:`${(utcMins/(24*60))*100}%`,top:0,bottom:0,width:2,background:'var(--txb)',boxShadow:'0 0 6px var(--txb)',zIndex:10}}/>
+        </div>
+        <div style={{display:'flex',justifyContent:'space-between',marginTop:5,fontSize:8,color:'var(--tx3)',fontFamily:'JetBrains Mono,monospace'}}>
+          {['00','04','08','12','16','20','24'].map(h => <span key={h}>{h}:00</span>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   SCALLOP HUNTER
+════════════════════════════════════════ */
+function SniperHunter({ tf, tfInfo }) {
+  const [rows,    setRows]    = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [spinning,setSpinning]= useState(false);
+  const [lastUpd, setLastUpd] = useState(null);
+  const [search,  setSearch]  = useState('');
+  const [dirF,    setDirF]    = useState('ALL');
+  const [sortKey, setSortKey] = useState('confidence');
+  const [sortDir, setSortDir] = useState(-1);
+  const prevHunterSigs = useRef({});
+
+  const load = useCallback(async (silent = false) => {
+    silent ? setSpinning(true) : setLoading(true);
+    try {
+      const syms = await getTopSymbols(100);
+      const results = [];
+      const B = 10;
+      for (let i = 0; i < syms.length; i += B) {
+        const batch = syms.slice(i, i + B);
+        const settled = await Promise.allSettled(batch.map(s => getKlines(s.symbol, tf, 80)));
+        batch.forEach((s, j) => {
+          const r = settled[j];
+          if (r.status !== 'fulfilled' || !r.value?.length) return;
+          const kl      = r.value;
+          const sniper  = calcSniperSignal(kl);
+          if (!sniper) return;
+          const vp       = calcVolumeProfile(kl);
+          const signal   = sniper.dir === 'BUY' ? 'LONG' : 'SHORT';
+          const levels   = calcEntryLevels(signal, sniper.entry, kl, vp);
+          const leverage = calcMaxLeverage(kl, s.volume);
+          results.push({ ...s, ...sniper, vp, levels, leverage });
+        });
+      }
+      setRows(results);
+      setLastUpd(new Date());
+
+      // ── Telegram alerts for Hunter ──
+      let cfg; try { cfg = JSON.parse(localStorage.getItem('scalpscan_tg')||'{}'); } catch { cfg = {}; }
+      if (cfg.enabled && cfg.token && cfg.chatId) {
+        const newSigs = results.filter(r => prevHunterSigs.current[r.symbol] !== r.dir);
+        for (const r of newSigs) {
+          try {
+            await sendTelegram(cfg.token, cfg.chatId, buildHunterTgMsg({...r, tf}));
+          } catch {}
+        }
+        const upd = {};
+        results.forEach(r => { upd[r.symbol] = r.dir; });
+        prevHunterSigs.current = upd;
+      }
+    } catch(e) { console.error(e); }
+    setLoading(false); setSpinning(false);
+  }, [tf, tfInfo]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const id = setInterval(() => load(true), 30000); return () => clearInterval(id); }, [load]);
+
+  const filtered = rows
+    .filter(r => (!search || r.symbol.toLowerCase().includes(search.toLowerCase())) && (dirF === 'ALL' || r.dir === dirF))
+    .sort((a, b) => sortDir * ((b[sortKey] ?? 0) - (a[sortKey] ?? 0)));
+
+  const Th = ({ k, label }) => (
+    <th className={k?'th-sort':''} onClick={k?()=>{setSortKey(k);setSortDir(d=>k===sortKey?-d:-1);}:undefined}
+      style={{color:sortKey===k?'var(--acc)':'var(--tx3)'}}>
+      {label}{k&&sortKey===k?(sortDir>0?'▲':'▼'):''}
+    </th>
+  );
+
+  return (
+    <div style={{marginTop:24}}>
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:14,flexWrap:'wrap',gap:8}}>
+        <div>
+          <div className="section-title">🎯 Scallop Hunter</div>
+          <div className="section-sub">SNIPER ENTRY · EMA + RSI + ATR · SL / TP1 / TP2 / TP3</div>
+        </div>
+        <div style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
+          {['ALL','BUY','SELL'].map(f=>(
+            <button key={f} className={`tf-btn${dirF===f?' active':''}`} onClick={()=>setDirF(f)}>{f}</button>
+          ))}
+          {lastUpd&&<span style={{fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>UPD {lastUpd.toLocaleTimeString()}</span>}
+          <button onClick={()=>load(true)} style={{background:'none',border:'1px solid var(--bd2)',borderRadius:4,color:'var(--tx2)',cursor:'pointer',padding:'4px 9px',fontSize:13}}>
+            <span className={spinning?'spin':''}>{spinning?'⟳':'⟳'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div style={{display:'flex',gap:8,marginBottom:12,alignItems:'center'}}>
+        <div style={{position:'relative'}}>
+          <span style={{position:'absolute',left:8,top:'50%',transform:'translateY(-50%)',color:'var(--tx2)',fontSize:11}}>⌕</span>
+          <input className="search-input" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search pair..."/>
+        </div>
+        <div style={{marginLeft:'auto',fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>{filtered.length} SETUPS</div>
+      </div>
+
+      {loading ? (
+        <div style={{textAlign:'center',padding:40,color:'var(--tx3)'}}>
+          <div style={{fontSize:12,letterSpacing:3,fontFamily:'JetBrains Mono,monospace'}} className="pulse">SCANNING SNIPER SETUPS...</div>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div style={{textAlign:'center',padding:30,color:'var(--tx3)',fontSize:11,fontFamily:'JetBrains Mono,monospace'}}>NO SNIPER SETUPS FOUND · Market may be consolidating</div>
+      ) : (
+        <div style={{overflowX:'auto'}}>
+          <table className="data-table">
+            <thead><tr>
+              <Th k="symbol" label="PAIR"/>
+              <th style={{fontSize:9}}>DIR</th>
+              <Th k="confidence" label="CONF"/>
+              <th style={{fontSize:9}}>STRUCTURE</th>
+              <Th k="rsi" label="RSI"/>
+              <th style={{fontSize:9}}>EMA</th>
+              <th style={{color:'var(--warn)',fontSize:9}}>MAX LEV</th>
+              <th style={{fontSize:9}}>ZONE</th>
+              <th style={{color:'var(--long)',fontSize:9}}>TP1</th>
+              <th style={{color:'#00cc66',fontSize:9}}>TP2</th>
+              <th style={{color:'#009944',fontSize:9}}>TP3</th>
+              <th style={{color:'var(--short)',fontSize:9}}>SL</th>
+            </tr></thead>
+            <tbody>
+              {filtered.map((r, i) => {
+                const base = r.symbol.replace('USDT','');
+                const hue  = base.charCodeAt(0)*37%360;
+                const buy  = r.dir === 'BUY';
+                const lv   = r.levels;
+                const lev  = r.leverage;
+                return (
+                  <tr key={r.symbol} className="row-hover fade-row" style={{background:i%2===0?'var(--bg)':'var(--bg2)'}}>
+                    <td>
+                      <div style={{display:'flex',alignItems:'center',gap:6}}>
+                        <div style={{width:20,height:20,borderRadius:'50%',background:`hsl(${hue},45%,18%)`,border:`1px solid hsl(${hue},55%,30%)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:7,color:`hsl(${hue},80%,70%)`,flexShrink:0,fontWeight:700}}>{base.slice(0,2)}</div>
+                        <span style={{color:'var(--txb)',fontWeight:600,fontSize:11}}>{base}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="sig-badge" style={{background:buy?'var(--longD)':'var(--shortD)',color:buy?'var(--long)':'var(--short)',border:`1px solid ${buy?'var(--long)':'var(--short)'}`,fontSize:8,padding:'2px 6px'}}>
+                        {buy?'▲ BUY':'▼ SELL'}
+                      </span>
+                    </td>
+                    <td><ConfBar v={r.confidence}/></td>
+                    <td>
+                      {r.ms ? (
+                        <div style={{fontSize:8,fontWeight:700,fontFamily:'JetBrains Mono,monospace',color:
+                          r.ms.trend==='UPTREND'  ?'var(--long)':
+                          r.ms.trend==='DOWNTREND'?'var(--short)':
+                          r.ms.trend==='SIDEWAYS' ?'var(--warn)':'var(--tx3)'
+                        }}>{r.ms.label}</div>
+                      ):<span style={{color:'var(--tx3)',fontSize:9}}>—</span>}
+                    </td>
+                    <td><RSIBar v={r.rsi}/></td>
+                    <td style={{color:r.ema9>r.ema21?'var(--long)':'var(--short)',fontSize:9}}>{r.ema9>r.ema21?'9>21▲':'9<21▼'}</td>
+                    <td>
+                      {lev ? (
+                        <div>
+                          <div style={{fontWeight:700,fontSize:12,color:lev.color,fontFamily:'JetBrains Mono,monospace'}}>{lev.lev}x</div>
+                          <div style={{fontSize:7,color:lev.color,opacity:.8}}>{lev.label}</div>
+                        </div>
+                      ) : <span style={{color:'var(--tx3)'}}>—</span>}
+                    </td>
+                    <td style={{fontSize:9}}>
+                      {lv ? (
+                        <div style={{color:'var(--tx)'}}>
+                          <div style={{fontSize:8,color:'var(--tx3)'}}>ZONE</div>
+                          <div>{fmtPrice(lv.zoneLow||lv.entry)}</div>
+                          <div style={{color:'var(--tx3)'}}>–{fmtPrice(lv.zoneHigh||lv.entry)}</div>
+                        </div>
+                      ) : <span style={{color:'var(--tx)',fontWeight:600}}>{fmtPrice(r.entry)}</span>}
+                    </td>
+                    <td style={{color:'var(--long)',fontSize:9,fontWeight:600}}>
+                      {lv ? <div>{fmtPrice(lv.tp1)}<div style={{fontSize:7,color:'var(--tx3)'}}>+{(Math.abs(lv.tp1-lv.entry)/lv.entry*100).toFixed(2)}%</div></div> : fmtPrice(r.tp)}
+                    </td>
+                    <td style={{color:'#00cc66',fontSize:9,fontWeight:600}}>
+                      {lv ? <div>{fmtPrice(lv.tp2)}<div style={{fontSize:7,color:'var(--tx3)'}}>+{(Math.abs(lv.tp2-lv.entry)/lv.entry*100).toFixed(2)}%</div></div> : '—'}
+                    </td>
+                    <td style={{color:'#009944',fontSize:9,fontWeight:600}}>
+                      {lv ? <div>{fmtPrice(lv.tp3)}<div style={{fontSize:7,color:'var(--tx3)'}}>+{(Math.abs(lv.tp3-lv.entry)/lv.entry*100).toFixed(2)}%</div></div> : '—'}
+                    </td>
+                    <td style={{color:'var(--short)',fontSize:9,fontWeight:600}}>
+                      {lv ? <div>{fmtPrice(lv.sl)}<div style={{fontSize:7,color:'var(--tx3)'}}>-{(Math.abs(lv.sl-lv.entry)/lv.entry*100).toFixed(2)}%</div></div> : fmtPrice(r.sl)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   BACKTEST DASHBOARD
+════════════════════════════════════════ */
+function BacktestDashboard() {
+  const [sym,     setSym]    = useState('BTC');
+  const [balance, setBalance]= useState('1000');
+  const [trades,  setTrades] = useState([]);
+  const [loading, setLoading]= useState(false);
+  const [ran,     setRan]    = useState(false);
+  const [error,   setError]  = useState(null);
+  const [progress,setProgress]=useState(0);
+
+  const run = async () => {
+    setLoading(true); setError(null); setTrades([]); setProgress(0); setRan(false);
+    try {
+      const symFull = sym.replace(/usdt$/i,'').toUpperCase() + 'USDT';
+      setProgress(20);
+      const klines = await getKlines(symFull, '15m', 500);
+      setProgress(65);
+      const result = runBacktest(klines, Math.max(100, parseFloat(balance) || 1000));
+      setProgress(100);
+      setTrades(result);
+      setRan(true);
+    } catch { setError('Failed to fetch data. Check your connection or try a different pair.'); }
+    setLoading(false);
+  };
+
+  const initBal  = Math.max(100, parseFloat(balance) || 1000);
+  const total    = trades.length;
+  const wins     = trades.filter(t => t.result === 'WIN').length;
+  const losses   = trades.filter(t => t.result === 'LOSS').length;
+  const timeouts = trades.filter(t => t.result === 'TIMEOUT').length;
+  const winRate  = total ? (wins / total * 100).toFixed(1) : 0;
+  const finalBal = trades.length ? trades[trades.length - 1].balance : initBal;
+  const totalRet = ((finalBal - initBal) / initBal * 100).toFixed(2);
+  const maxDD    = (() => {
+    let peak = initBal, dd = 0;
+    trades.forEach(t => { if (t.balance > peak) peak = t.balance; const d = (peak - t.balance) / peak * 100; if (d > dd) dd = d; });
+    return dd.toFixed(2);
+  })();
+  const profit = finalBal >= initBal;
+
+  const EquityCurve = () => {
+    if (!trades.length) return null;
+    const bals = [initBal, ...trades.map(t => t.balance)];
+    const min = Math.min(...bals), max = Math.max(...bals), range = max - min || 1;
+    const W = 600, H = 100;
+    const pts = bals.map((b, i) => `${(i/(bals.length-1))*W},${H-((b-min)/range)*H}`).join(' ');
+    return (
+      <svg viewBox={`0 0 ${W} ${H}`} style={{width:'100%',height:100,display:'block'}} preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={profit?'var(--long)':'var(--short)'} stopOpacity=".35"/>
+            <stop offset="100%" stopColor={profit?'var(--long)':'var(--short)'} stopOpacity="0"/>
+          </linearGradient>
+        </defs>
+        <polygon fill="url(#eqGrad)" points={`0,${H} ${pts} ${W},${H}`}/>
+        <polyline fill="none" stroke={profit?'var(--long)':'var(--short)'} strokeWidth="2" points={pts}/>
+      </svg>
+    );
+  };
+
+  return (
+    <div className="fade-in">
+      <div style={{marginBottom:16}}>
+        <div className="section-title">📊 Backtest Dashboard</div>
+        <div className="section-sub">HISTORICAL SIGNAL PERFORMANCE · FABIO VALENTINI METHOD · 2% RISK PER TRADE</div>
+      </div>
+
+      {/* Config */}
+      <div className="card" style={{marginBottom:16,display:'flex',gap:12,flexWrap:'wrap',alignItems:'flex-end'}}>
+        <div style={{flex:'1 1 140px'}}>
+          <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:1.5,marginBottom:6,fontFamily:'JetBrains Mono,monospace'}}>SYMBOL</div>
+          <div style={{display:'flex',alignItems:'center',gap:6}}>
+            <input className="modal-input" style={{width:'100%',textTransform:'uppercase'}} value={sym} onChange={e=>setSym(e.target.value.replace(/usdt$/i,'').toUpperCase())} placeholder="BTC"/>
+            <span style={{color:'var(--tx2)',fontSize:11,whiteSpace:'nowrap',fontFamily:'JetBrains Mono,monospace'}}>/ USDT</span>
+          </div>
+        </div>
+        <div style={{flex:'1 1 140px'}}>
+          <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:1.5,marginBottom:6,fontFamily:'JetBrains Mono,monospace'}}>INITIAL BALANCE (USDT)</div>
+          <input className="modal-input" style={{width:'100%'}} value={balance} onChange={e=>setBalance(e.target.value)} placeholder="1000" type="number" min="100"/>
+        </div>
+        <div style={{flex:'0 0 auto'}}>
+          <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:1.5,marginBottom:6,fontFamily:'JetBrains Mono,monospace'}}>TIMEFRAME</div>
+          <div style={{padding:'9px 14px',background:'var(--bg3)',border:'1px solid var(--bd2)',borderRadius:6,fontSize:11,color:'var(--acc)',fontFamily:'JetBrains Mono,monospace'}}>15m (500 candles)</div>
+        </div>
+        <button onClick={run} disabled={loading}
+          style={{flex:'0 0 auto',padding:'9px 24px',background:'var(--accD)',border:'1px solid var(--acc)',borderRadius:6,color:'var(--acc)',cursor:loading?'wait':'pointer',fontSize:11,fontFamily:'JetBrains Mono,monospace',fontWeight:700,letterSpacing:1}}>
+          {loading ? '⟳ RUNNING...' : '▶ RUN BACKTEST'}
+        </button>
+      </div>
+
+      {loading && (
+        <div style={{padding:'20px 0',textAlign:'center'}}>
+          <div style={{fontSize:11,color:'var(--tx2)',letterSpacing:2,fontFamily:'JetBrains Mono,monospace'}} className="pulse">RUNNING BACKTEST... {progress}%</div>
+          <div className="prog-bar" style={{margin:'12px auto',width:220}}>
+            <div className="prog-fill" style={{width:`${progress}%`,background:'var(--acc)'}}/>
+          </div>
+        </div>
+      )}
+
+      {error && <div style={{padding:'12px 14px',background:'var(--shortD)',border:'1px solid var(--short)',borderRadius:8,color:'var(--short)',fontSize:11,marginBottom:16,fontFamily:'JetBrains Mono,monospace'}}>⚠ {error}</div>}
+
+      {ran && total > 0 && (<>
+        {/* Stats Grid */}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:16}}>
+          {[
+            { label:'TOTAL TRADES',   val:total,            color:'var(--acc)'  },
+            { label:'WIN RATE',       val:`${winRate}%`,    color:parseFloat(winRate)>=50?'var(--long)':'var(--short)' },
+            { label:'WINS',           val:wins,             color:'var(--long)' },
+            { label:'LOSSES',         val:losses,           color:'var(--short)'},
+            { label:'TIMEOUTS',       val:timeouts,         color:'var(--warn)' },
+            { label:'TOTAL RETURN',   val:`${totalRet}%`,   color:parseFloat(totalRet)>=0?'var(--long)':'var(--short)' },
+            { label:'FINAL BALANCE',  val:`$${finalBal.toFixed(2)}`, color:'var(--txb)' },
+            { label:'MAX DRAWDOWN',   val:`${maxDD}%`,      color:'var(--warn)' },
+          ].map(s => (
+            <div key={s.label} className="stat-card">
+              <div style={{fontSize:17,fontWeight:700,color:s.color,fontFamily:'JetBrains Mono,monospace'}}>{s.val}</div>
+              <div style={{fontSize:8,color:'var(--tx2)',letterSpacing:1.5,marginTop:4,fontFamily:'JetBrains Mono,monospace'}}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Equity Curve */}
+        <div className="card" style={{marginBottom:16}}>
+          <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:2,marginBottom:10,fontFamily:'JetBrains Mono,monospace'}}>EQUITY CURVE</div>
+          <EquityCurve/>
+          <div style={{display:'flex',justifyContent:'space-between',marginTop:6,fontSize:9,color:'var(--tx3)',fontFamily:'JetBrains Mono,monospace'}}>
+            <span>Start: ${initBal.toFixed(0)}</span>
+            <span style={{color:profit?'var(--long)':'var(--short)',fontWeight:700}}>End: ${finalBal.toFixed(2)} ({totalRet}%)</span>
+          </div>
+        </div>
+
+        {/* Trade List */}
+        <div className="card">
+          <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:2,marginBottom:12,fontFamily:'JetBrains Mono,monospace'}}>TRADE HISTORY — {total} TRADES</div>
+          <div style={{overflowX:'auto',maxHeight:380,overflowY:'auto'}}>
+            <table className="data-table">
+              <thead><tr>
+                <th>#</th><th>DATE</th><th>SIGNAL</th><th>ENTRY</th>
+                <th style={{color:'var(--long)'}}>TP</th><th style={{color:'var(--short)'}}>SL</th>
+                <th>RESULT</th><th>PNL</th><th>BALANCE</th>
+              </tr></thead>
+              <tbody>
+                {trades.map((t,i) => (
+                  <tr key={i} className="row-hover fade-row" style={{background:i%2===0?'var(--bg)':'var(--bg2)'}}>
+                    <td style={{color:'var(--tx2)'}}>{i+1}</td>
+                    <td style={{color:'var(--tx2)',fontSize:9}}>{t.date}</td>
+                    <td><span className="sig-badge" style={{background:t.signal==='LONG'?'var(--longD)':'var(--shortD)',color:t.signal==='LONG'?'var(--long)':'var(--short)',border:`1px solid ${t.signal==='LONG'?'var(--long)':'var(--short)'}`}}>{t.signal}</span></td>
+                    <td>{fmtPrice(t.entry)}</td>
+                    <td style={{color:'var(--long)',fontSize:10}}>{fmtPrice(t.tp)}</td>
+                    <td style={{color:'var(--short)',fontSize:10}}>{fmtPrice(t.sl)}</td>
+                    <td><span style={{color:t.result==='WIN'?'var(--long)':t.result==='LOSS'?'var(--short)':'var(--warn)',fontSize:10,fontWeight:700}}>{t.result==='WIN'?'✓ WIN':t.result==='LOSS'?'✗ LOSS':'~ TIMEOUT'}</span></td>
+                    <td style={{color:t.pnl>=0?'var(--long)':'var(--short)',fontWeight:600}}>{t.pnl>=0?'+':''}{t.pnl.toFixed(2)}</td>
+                    <td style={{color:'var(--tx)'}}>${t.balance.toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style={{marginTop:10,fontSize:9,color:'var(--tx3)',lineHeight:1.7,fontFamily:'JetBrains Mono,monospace'}}>
+          ⚠ Backtest runs on 500 historical 15m candles. Risk per trade: 2% of equity. RR 1:2. Results are for reference only — past performance does not guarantee future results.
+        </div>
+      </>)}
+
+      {ran && total === 0 && (
+        <div style={{textAlign:'center',padding:40,color:'var(--tx3)',fontSize:11,fontFamily:'JetBrains Mono,monospace'}}>NO TRADES GENERATED — Try a different pair or check the market conditions.</div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   SCANNER TABLE
+════════════════════════════════════════ */
+function ScannerTable({ tf, tfInfo, onReady }) {
+  const [rows,    setRows]    = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [spinning,setSpinning]= useState(false);
+  const [lastUpd, setLastUpd] = useState(null);
+  const [search,  setSearch]  = useState('');
+  const [sortKey, setSortKey] = useState('volume');
+  const [sortDir, setSortDir] = useState(-1);
+  const [sigFilter,setSigFilter]=useState('ALL');
+  const [page,    setPage]    = useState(0);
+  const [showTg,  setShowTg]  = useState(false);
+  const [tgEnabled,setTgEnabled]=useState(false);
+  const [tgSent,  setTgSent]  = useState(0);
+  const [instPrmt,setInstPrmt]= useState(null);
+  const [showInst,setShowInst]= useState(false);
+  const [showVpn, setShowVpn] = useState(false);
+  const [apiSrc,  setApiSrc]  = useState('binance');
+  const prevSigs = useRef({});
+
+  useEffect(() => {
+    const h = e => { e.preventDefault(); setInstPrmt(e); setShowInst(true); };
+    window.addEventListener('beforeinstallprompt', h);
+    return () => window.removeEventListener('beforeinstallprompt', h);
+  }, []);
+
+  useEffect(() => {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => { try { const c = JSON.parse(localStorage.getItem('scalpscan_tg')||'{}'); setTgEnabled(!!(c.enabled&&c.token&&c.chatId)); } catch {} };
+    refresh();
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [showTg]);
+
+  const checkAndAlert = useCallback(async (results, tfLabel) => {
+    let c; try { c = JSON.parse(localStorage.getItem('scalpscan_tg')||'{}'); } catch { return; }
+    if (!c.enabled||!c.token||!c.chatId) return;
+    const now = Date.now();
+    const tfSec = TF_SECONDS[tfLabel] || 300;
+    const expirySec = SIGNAL_CANDLES * tfSec * 1000; // ms
+
+    // ── Fire new signals ──
+    const newSigs = results.filter(r =>
+      (r.signal==='LONG'||r.signal==='SHORT') && prevSigs.current[r.symbol]?.signal !== r.signal
+    );
+    for (const r of newSigs) {
+      try {
+        await sendTelegram(c.token, c.chatId, buildTgMsg({...r,tf:tfLabel}));
+        setTgSent(n=>n+1);
+      } catch {}
+    }
+
+    // ── Check expiry: signals that were LONG/SHORT but are now NEUTRAL/WAIT ──
+    const expired = results.filter(r => {
+      const prev = prevSigs.current[r.symbol];
+      if (!prev || !prev.firedAt) return false;
+      const wasActive = prev.signal === 'LONG' || prev.signal === 'SHORT';
+      const nowInactive = r.signal !== 'LONG' && r.signal !== 'SHORT';
+      const pastExpiry = (now - prev.firedAt) >= expirySec;
+      return wasActive && (nowInactive || pastExpiry) && !prev.notifiedExpiry;
+    });
+    for (const r of expired) {
+      const prev = prevSigs.current[r.symbol];
+      try {
+        const expiredSince = Math.round((now - prev.firedAt) / 1000);
+        const stillActive = r.signal === 'LONG' || r.signal === 'SHORT';
+        let msg = `\u23f1 <b>Signal Expired \u2014 ${prev.signal} ${r.symbol}</b>\n\n`;
+        msg += `The ${prev.signal} signal on <b>${r.symbol}</b> has expired after ${SIGNAL_CANDLES} candles (${expiredSince}s).\n`;
+        if (!stillActive) {
+          msg += `Signal changed to <b>${r.signal}</b> \u2014 setup invalidated.\n`;
+        } else {
+          msg += `Price moved outside valid entry zone without filling your order.\n`;
+        }
+        msg += `\n<b>Action:</b> Cancel pending limit orders for this signal.\n`;
+        msg += `Wait for next confirmed signal.\n\n`;
+        msg += `<i>scallopscan.trade — scallop do your magic 🪄</i>`;
+        await sendTelegram(c.token, c.chatId, msg);
+        prev.notifiedExpiry = true;
+      } catch {}
+    }
+
+    // ── Update prevSigs map ──
+    const upd = {};
+    results.forEach(r => {
+      const wasEntry = r.signal === 'LONG' || r.signal === 'SHORT';
+      const prevEntry = prevSigs.current[r.symbol];
+      upd[r.symbol] = {
+        signal: r.signal,
+        firedAt: wasEntry
+          ? (prevEntry?.signal === r.signal ? prevEntry.firedAt : now)
+          : null,
+        notifiedExpiry: wasEntry && prevEntry?.signal === r.signal
+          ? (prevEntry?.notifiedExpiry || false)
+          : false,
+      };
+    });
+    prevSigs.current = upd;
+  }, []);
+
+  const load = useCallback(async (silent = false) => {
+    silent ? setSpinning(true) : setLoading(true);
+    try {
+      const syms = await getTopSymbols(100);
+      if (syms.length) setApiSrc(syms[0]._src || 'binance');
+      const results = [];
+      const B = 10;
+      for (let i = 0; i < syms.length; i += B) {
+        const batch = syms.slice(i, i + B);
+        const settled = await Promise.allSettled(batch.map(s => getKlines(s.symbol, tf, 60)));
+        batch.forEach((s, j) => {
+          const r = settled[j];
+          if (r.status !== 'fulfilled' || !r.value?.length) { results.push({...s,signal:'WAIT',marketState:'UNKNOWN'}); return; }
+          const kl = r.value;
+          const closes = kl.map(k => +k[4]);
+          const rsi = calcRSI(closes), ema9 = calcEMA(closes,9), ema21 = calcEMA(closes,21);
+          const delta = calcDelta(kl.slice(-20)), vp = calcVolumeProfile(kl);
+          const marketState = calcMarketState(kl);
+          const ms     = calcMarketStructure(kl);
+          const signal = calcSignal(rsi,ema9,ema21,delta,marketState,ms);
+          const levels = calcEntryLevels(signal, s.price, kl, vp);
+          const leverage = calcMaxLeverage(kl, s.volume);
+          results.push({...s, rsi, ema9, ema21, delta, vp, marketState, signal, ms, closes: closes.slice(-24), levels, leverage});
+        });
+      }
+      setRows(results);
+      setLastUpd(new Date());
+      setShowVpn(results.length === 0);
+      if (onReady) onReady();
+      if (silent) await checkAndAlert(results, tf);
+    } catch(e) { console.error(e); setShowVpn(true); }
+    setLoading(false); setSpinning(false);
+  }, [tf, tfInfo, checkAndAlert]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const id = setInterval(() => load(true), 30000); return () => clearInterval(id); }, [load]);
+
+  const counts = {LONG:0,SHORT:0,OVERBOUGHT:0,OVERSOLD:0,NEUTRAL:0,WAIT:0};
+  rows.forEach(r => { if (counts[r.signal]!==undefined) counts[r.signal]++; });
+
+  const filtered = rows
+    .filter(r => (!search||r.symbol.toLowerCase().includes(search.toLowerCase())) && (sigFilter==='ALL'||r.signal===sigFilter))
+    .sort((a,b) => { const av=a[sortKey]??(sortKey==='rsi'?50:0),bv=b[sortKey]??(sortKey==='rsi'?50:0); return sortDir*(bv-av); });
+
+  const paged = filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+  const totalPgs = Math.ceil(filtered.length/PAGE_SIZE);
+
+  const Th = ({k,label}) => (
+    <th className={k?'th-sort':''} onClick={k?()=>{setSortKey(k);setSortDir(d=>k===sortKey?-d:-1);setPage(0);}:undefined}
+      style={{color:sortKey===k?'var(--acc)':'var(--tx3)'}}>
+      {label}{k&&sortKey===k?(sortDir>0?'▲':'▼'):''}
+    </th>
+  );
+
+  const SIG_LABELS = [
+    {k:'LONG',c:'var(--long)'},{k:'SHORT',c:'var(--short)'},
+    {k:'OVERBOUGHT',c:'var(--warn)'},{k:'OVERSOLD',c:'var(--purple)'},
+    {k:'NEUTRAL',c:'var(--tx2)'},{k:'WAIT',c:'var(--tx3)'},
+  ];
+
+  return (<>
+    {showTg && <TelegramModal onClose={() => { setShowTg(false); const c=JSON.parse(localStorage.getItem('scalpscan_tg')||'{}'); setTgEnabled(!!(c.enabled&&c.token&&c.chatId)); }}/>}
+    {showInst && instPrmt && <InstallBanner prompt={instPrmt} onDismiss={()=>setShowInst(false)}/>}
+    {showVpn && <VpnToast onRetry={()=>{setShowVpn(false);load(false);}} onClose={()=>setShowVpn(false)}/>}
+
+    {/* API banner */}
+    {/* Stats row */}
+    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:12,flexWrap:'wrap',gap:8}}>
+      <div style={{display:'flex',gap:5,alignItems:'center'}}>
+        {lastUpd && <span style={{fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>UPD {lastUpd.toLocaleTimeString()}</span>}
+        <div style={{width:6,height:6,borderRadius:'50%',background:'var(--long)',boxShadow:'0 0 8px var(--long)'}} className="live-dot"/>
+      </div>
+      <div style={{display:'flex',gap:6,alignItems:'center'}}>
+        <button onClick={()=>setShowTg(true)} title="Telegram Alerts"
+          style={{padding:'4px 10px',borderRadius:4,fontSize:13,cursor:'pointer',border:`1px solid ${tgEnabled?'var(--acc)':'var(--bd2)'}`,background:tgEnabled?'var(--accD)':'none',color:tgEnabled?'var(--acc)':'var(--tx2)',position:'relative',transition:'all .2s'}}>
+          ✈
+          {tgEnabled && <span style={{position:'absolute',top:-2,right:-2,width:7,height:7,borderRadius:'50%',background:'var(--long)',border:'1px solid var(--bg)'}}/>}
+          {tgSent>0 && <span style={{position:'absolute',top:-6,right:12,fontSize:8,color:'var(--long)',background:'var(--bg)',padding:'0 2px'}}>{tgSent}</span>}
+        </button>
+        <button onClick={()=>load(true)} style={{background:'none',border:'1px solid var(--bd2)',borderRadius:4,color:'var(--tx2)',cursor:'pointer',padding:'4px 9px',fontSize:13}}>
+          <span className={spinning?'spin':''}>{spinning?'⟳':'⟳'}</span>
+        </button>
+      </div>
+    </div>
+
+    {/* STAT CARDS */}
+    <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:8,marginBottom:16}}>
+      {SIG_LABELS.map(({k,c}) => (
+        <div key={k} className="stat-card" onClick={()=>{setSigFilter(f=>f===k?'ALL':k);setPage(0);}}
+          style={{border:`1px solid ${sigFilter===k?c:'var(--bd)'}`,background:sigFilter===k?`var(--bg3)`:'var(--bg2)'}}>
+          <div style={{fontSize:18,fontWeight:700,color:sigFilter===k?c:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>{counts[k]||0}</div>
+          <div style={{fontSize:7,color:sigFilter===k?c:'var(--tx3)',letterSpacing:2,marginTop:3,fontFamily:'JetBrains Mono,monospace'}}>{k}</div>
+        </div>
+      ))}
+    </div>
+
+    {/* SEARCH */}
+    <div style={{display:'flex',gap:8,marginBottom:14,alignItems:'center',flexWrap:'wrap'}}>
+      <div style={{position:'relative'}}>
+        <span style={{position:'absolute',left:8,top:'50%',transform:'translateY(-50%)',color:'var(--tx2)',fontSize:11}}>⌕</span>
+        <input className="search-input" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} placeholder="Search pair..."/>
+      </div>
+      {sigFilter!=='ALL' && <button onClick={()=>setSigFilter('ALL')} style={{background:'none',border:'1px solid var(--bd2)',borderRadius:4,color:'var(--tx2)',cursor:'pointer',padding:'4px 10px',fontSize:9,fontFamily:'JetBrains Mono,monospace',letterSpacing:1}}>✕ CLEAR</button>}
+      <div style={{marginLeft:'auto',fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>{filtered.length} PAIRS</div>
+    </div>
+
+    {/* TABLE */}
+    <div style={{overflowX:'auto'}}>
+      <table className="data-table">
+        <thead><tr>
+          <Th k="symbol" label="PAIR"/>
+          <Th k="price"  label="PRICE"/>
+          <Th k="change" label="24H%"/>
+          <Th k="volume" label="VOLUME"/>
+          <th>SPARK</th>
+          <Th k="marketState" label="STATE"/>
+          <th style={{fontSize:8,color:"var(--tx3)",padding:"5px 6px",fontFamily:"JetBrains Mono,monospace",letterSpacing:1}}>STRUCTURE</th>
+          <Th k="rsi"    label="RSI"/>
+          <th>EMA 9/21</th>
+          <th>DELTA</th>
+          <th>VOL PROFILE</th>
+          <Th k="signal" label="SIGNAL"/>
+          <th style={{color:'var(--warn)'}}>MAX LEV</th>
+          <th>ENTRY / TP / SL</th>
+        </tr></thead>
+        <tbody>
+          {loading ? (
+            <tr><td colSpan={12} style={{textAlign:'center',padding:60,color:'var(--tx3)'}}>
+              <div style={{fontSize:12,letterSpacing:3,fontFamily:'JetBrains Mono,monospace'}} className="pulse">LOADING MARKET DATA...</div>
+              <div style={{marginTop:10,fontSize:10,fontFamily:'JetBrains Mono,monospace'}}>Scanning 100 pairs</div>
+            </td></tr>
+          ) : paged.length === 0 ? (
+            <tr><td colSpan={12} style={{textAlign:'center',padding:40,color:'var(--tx3)',fontSize:11,fontFamily:'JetBrains Mono,monospace'}}>NO PAIRS MATCH FILTER</td></tr>
+          ) : paged.map((r,i) => {
+            const ss   = SIG_STYLE[r.signal]||SIG_STYLE.WAIT;
+            const stC  = STATE_COLOR[r.marketState]||'var(--tx3)';
+            const up   = r.change >= 0;
+            const base = r.symbol.replace('USDT','');
+            const hue  = base.charCodeAt(0)*37%360;
+            const emaTxt = r.ema9&&r.ema21?(r.ema9>r.ema21?'9>21 ▲':'9<21 ▼'):'—';
+            const emaC   = r.ema9&&r.ema21?(r.ema9>r.ema21?'var(--long)':'var(--short)'):'var(--tx3)';
+            const lv   = r.levels;
+            return (
+              <tr key={r.symbol} className="row-hover fade-row" style={{background:i%2===0?'var(--bg)':'var(--bg2)'}}>
+                <td>
+                  <div style={{display:'flex',alignItems:'center',gap:7}}>
+                    <div style={{width:22,height:22,borderRadius:'50%',background:`hsl(${hue},45%,18%)`,border:`1px solid hsl(${hue},55%,30%)`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:7,color:`hsl(${hue},80%,70%)`,flexShrink:0,fontWeight:700}}>{base.slice(0,2)}</div>
+                    <div>
+                      <div style={{color:'var(--txb)',fontWeight:600,fontSize:12}}>{base}</div>
+                      <div style={{color:'var(--tx3)',fontSize:8,letterSpacing:1}}>PERP</div>
+                    </div>
+                  </div>
+                </td>
+                <td style={{color:'var(--tx)',fontWeight:500}}>{fmtPrice(r.price)}</td>
+                <td style={{color:up?'var(--long)':'var(--short)',fontWeight:600}}>{fmtPct(r.change)}</td>
+                <td style={{color:'var(--tx2)'}}>{fmtVol(r.volume)}</td>
+                <td><Sparkline data={r.closes} up={up}/></td>
+                <td>
+                  <div style={{display:'flex',alignItems:'center',gap:6}}>
+                    <div style={{width:6,height:6,borderRadius:'50%',background:stC,boxShadow:r.marketState==='IMBALANCE'?`0 0 7px ${stC}`:'none'}}/>
+                    <span style={{color:stC,fontSize:10}}>{r.marketState||'—'}</span>
+                  </div>
+                </td>
+                <td>
+                  {r.ms ? (
+                    <div>
+                      <div style={{fontSize:9,fontWeight:700,color:
+                        r.ms.trend==='UPTREND'  ?'var(--long)':
+                        r.ms.trend==='DOWNTREND'?'var(--short)':
+                        r.ms.trend==='SIDEWAYS' ?'var(--warn)':'var(--tx3)',
+                        fontFamily:'JetBrains Mono,monospace'
+                      }}>{r.ms.label}</div>
+                    </div>
+                  ):<span style={{color:'var(--tx3)',fontSize:9}}>—</span>}
+                </td>
+                <td><RSIBar v={r.rsi}/></td>
+                <td><span style={{color:emaC,fontSize:10}}>{emaTxt}</span></td>
+                <td><DeltaBar pct={r.delta?.pct}/></td>
+                <td>
+                  {r.vp?.poc ? (
+                    <div>
+                      <div style={{fontSize:10,color:'var(--warn)'}}>POC {fmtPrice(r.vp.poc)}</div>
+                      <div style={{fontSize:8,color:'var(--tx3)',marginTop:2}}>HVN {r.vp.hvn?.[0]?fmtPrice(r.vp.hvn[0]):'—'}</div>
+                    </div>
+                  ) : <span style={{color:'var(--tx3)'}}>—</span>}
+                </td>
+                <td>
+                  <span className="sig-badge" style={{background:ss.bg,color:ss.color,border:`1px solid ${ss.border}`}}>{r.signal}</span>
+                </td>
+                <td style={{minWidth:90}}>
+                  {(r.signal === 'LONG' || r.signal === 'SHORT') && r.leverage ? (
+                    <div>
+                      <div style={{fontFamily:'JetBrains Mono,monospace',fontWeight:700,fontSize:13,color:r.leverage.color}}>{r.leverage.lev}x</div>
+                      <div style={{fontSize:8,color:r.leverage.color,opacity:.8,letterSpacing:.5}}>{r.leverage.label}</div>
+                      <div style={{fontSize:8,color:'var(--tx3)',marginTop:1}}>{r.leverage.reason}</div>
+                    </div>
+                  ) : <span style={{color:'var(--tx3)',fontSize:10}}>—</span>}
+                </td>
+                <td style={{minWidth:130}}>
+                  {lv ? (
+                    <div style={{display:'flex',flexDirection:'column',gap:2}}>
+                      <div style={{display:'flex',alignItems:'center',gap:4}}>
+                        <span style={{fontSize:8,color:'var(--tx2)',width:26}}>ZONE</span>
+                        <span style={{fontSize:9,color:'var(--tx)',fontWeight:600}}>
+                          {lv.zoneLow ? fmtPrice(lv.zoneLow) : fmtPrice(lv.entry)}
+                          <span style={{color:'var(--tx3)',margin:'0 2px'}}>–</span>
+                          {fmtPrice(lv.zoneHigh || lv.entry)}
+                        </span>
+                      </div>
+                      <div style={{display:'flex',alignItems:'center',gap:4}}>
+                        <span style={{fontSize:8,color:'var(--long)',width:26}}>TP1</span>
+                        <span style={{fontSize:10,color:'var(--long)',fontWeight:700}}>{fmtPrice(lv.tp1||lv.tp)}</span>
+                        <span style={{fontSize:8,color:'var(--tx3)'}}>+{(Math.abs((lv.tp1||lv.tp)-lv.entry)/lv.entry*100).toFixed(2)}%</span>
+                      </div>
+                      <div style={{display:'flex',alignItems:'center',gap:4}}>
+                        <span style={{fontSize:8,color:'#00cc66',width:26}}>TP2</span>
+                        <span style={{fontSize:10,color:'#00cc66',fontWeight:600}}>{fmtPrice(lv.tp2||lv.tp)}</span>
+                        <span style={{fontSize:8,color:'var(--tx3)'}}>+{(Math.abs((lv.tp2||lv.tp)-lv.entry)/lv.entry*100).toFixed(2)}%</span>
+                      </div>
+                      <div style={{display:'flex',alignItems:'center',gap:4}}>
+                        <span style={{fontSize:8,color:'#009944',width:26}}>TP3</span>
+                        <span style={{fontSize:10,color:'#009944',fontWeight:600}}>{fmtPrice(lv.tp3||lv.tp)}</span>
+                        <span style={{fontSize:8,color:'var(--tx3)'}}>+{(Math.abs((lv.tp3||lv.tp)-lv.entry)/lv.entry*100).toFixed(2)}%</span>
+                      </div>
+                      <div style={{display:'flex',alignItems:'center',gap:4}}>
+                        <span style={{fontSize:8,color:'var(--short)',width:26}}>SL</span>
+                        <span style={{fontSize:10,color:'var(--short)',fontWeight:700}}>{fmtPrice(lv.sl)}</span>
+                        <span style={{fontSize:8,color:'var(--tx3)'}}>-{(Math.abs(lv.sl-lv.entry)/lv.entry*100).toFixed(2)}%</span>
+                      </div>
+                      <div style={{marginTop:2,fontSize:8,color:'var(--tx3)'}}>RR 1:1 · 1:2 · 1:3</div>
+                    </div>
+                  ) : <span style={{color:'var(--tx3)',fontSize:10}}>—</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+
+    {/* PAGINATION */}
+    {totalPgs > 1 && (
+      <div style={{display:'flex',alignItems:'center',gap:10,marginTop:16,justifyContent:'center'}}>
+        <button onClick={()=>setPage(p=>Math.max(0,p-1))} disabled={page===0}
+          style={{background:'none',border:'1px solid var(--bd2)',borderRadius:4,color:page===0?'var(--tx3)':'var(--tx2)',cursor:page===0?'default':'pointer',padding:'4px 12px',fontSize:10,fontFamily:'JetBrains Mono,monospace'}}>← PREV</button>
+        <span style={{fontSize:10,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>{page+1} / {totalPgs}</span>
+        <button onClick={()=>setPage(p=>Math.min(totalPgs-1,p+1))} disabled={page===totalPgs-1}
+          style={{background:'none',border:'1px solid var(--bd2)',borderRadius:4,color:page===totalPgs-1?'var(--tx3)':'var(--tx2)',cursor:page===totalPgs-1?'default':'pointer',padding:'4px 12px',fontSize:10,fontFamily:'JetBrains Mono,monospace'}}>NEXT →</button>
+      </div>
+    )}
+
+    {/* LEGEND */}
+    <div style={{marginTop:24,padding:'14px 16px',background:'var(--bg3)',border:'1px solid var(--bd)',borderRadius:8}}>
+      <div style={{fontSize:8,color:'var(--tx3)',letterSpacing:2.5,marginBottom:10,fontFamily:'JetBrains Mono,monospace'}}>SIGNAL LOGIC · FABIO VALENTINI SCALPING METHOD</div>
+      <div style={{display:'flex',flexWrap:'wrap',gap:'8px 24px',fontSize:10,color:'var(--tx2)',lineHeight:1.9}}>
+        <span><span style={{color:'var(--long)'}}>●</span> LONG — Imbalance + EMA9&gt;21 + RSI 50–75 + Delta +</span>
+        <span><span style={{color:'var(--short)'}}>●</span> SHORT — Imbalance + EMA9&lt;21 + RSI 25–50 + Delta -</span>
+        <span><span style={{color:'var(--warn)'}}>●</span> OVERBOUGHT — RSI ≥ 75, watch for reversal</span>
+        <span><span style={{color:'var(--purple)'}}>●</span> OVERSOLD — RSI ≤ 25, watch for reversal</span>
+        <span><span style={{color:'var(--acc)'}}>●</span> IMBALANCE — Trending, high probability setup</span>
+          <span><span style={{color:'var(--long)'}}>●</span> HH+HL — Uptrend structure, LONG preferred</span>
+          <span><span style={{color:'var(--short)'}}>●</span> LH+LL — Downtrend structure, SHORT preferred</span>
+          <span><span style={{color:'var(--warn)'}}>●</span> LH+HL / HH+LL — Sideways/Volatile, signals filtered out</span>
+        <span><span style={{color:'var(--tx2)'}}>●</span> BALANCE — Consolidation, avoid entry</span>
+        <span><span style={{color:'#2ca5e0'}}>✈</span> TELEGRAM — Auto-alert on LONG / SHORT · RR 1:2</span>
+      </div>
+      <div style={{marginTop:12,fontSize:9,color:'var(--tx3)',borderTop:'1px solid var(--bd)',paddingTop:10,fontFamily:'JetBrains Mono,monospace'}}>
+        ⚠ For analysis reference only. Not financial advice. Auto-refreshes every 30 seconds.
+      </div>
+    </div>
+  </>);
+}
+
+/* ════════════════════════════════════════
+   SCALLOP SVG LOGO
+════════════════════════════════════════ */
+/* ── TICKER ── */
+const TICKER_COINS = "BTC ETH SOL XAUT PIPPIN HYPE ZEC XRP ASTER PEPE LTC XPL TRX MON JUP FARTCOIN PUMP DOGE XMR SUI BCH DASH PENGU ENA ADA TRUMP HBAR SPX WLFI WIF TAO LINK BERA MOG BNB BONK BAT WLD ARB STRK VIRTUAL KAS MOODENG INJ DOT POPCAT AVAX ONDO SHIB PNUT VINE POL XLM AAVE RENDER FLOKI APT TIA APE SEI TON TURBO".split(" ");
+
+function Ticker() {
+  const items = [...TICKER_COINS, ...TICKER_COINS]; // duplicate for seamless loop
+  return (
+    <div className="ticker-wrap">
+      <div className="ticker-inner">
+        {items.map((coin, i) => (
+          <span key={i} className="ticker-item">
+            <span style={{color:'var(--acc)', marginRight:6, opacity:.7}}>◆</span>{coin}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── SPLASH SCREEN ── */
+function SplashScreen({ onDone, ready }) {
+  const [elapsed, setElapsed]   = useState(0);
+  const [fadeOut, setFadeOut]   = useState(false);
+  const [step,    setStep]      = useState(0);
+  const MIN_SECS = 15;
+
+  const STEPS = [
+    'Initializing scanner...',
+    'Connecting to Binance Futures API...',
+    'Fetching 100 pairs...',
+    'Calculating RSI · EMA · Volume Delta...',
+    'Running signal engine...',
+    'Preparing dashboard...',
+  ];
+
+  useEffect(() => {
+    const tick = setInterval(() => {
+      setElapsed(e => {
+        const next = e + 1;
+        setStep(Math.min(Math.floor(next / (MIN_SECS / STEPS.length)), STEPS.length - 1));
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(tick);
+  }, []);
+
+  useEffect(() => {
+    // Dismiss if: (15s passed AND data ready) OR 30s max regardless
+    if ((elapsed >= MIN_SECS && ready) || elapsed >= MIN_SECS * 2) {
+      setFadeOut(true);
+      setTimeout(onDone, 700);
+    }
+  }, [elapsed, ready]);
+
+  const pct = Math.min(100, Math.round((elapsed / MIN_SECS) * 100));
+
+  return (
+    <div style={{position:'fixed',inset:0,zIndex:9999,background:'#0d0e1a',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:32,opacity:fadeOut?0:1,transition:'opacity .7s ease'}}>
+
+      {/* BTC symbol + radar rings */}
+      <div style={{position:'relative',width:200,height:200,display:'flex',alignItems:'center',justifyContent:'center'}}>
+        {/* Expanding rings */}
+        {[0,1,2,3].map(i => (
+          <div key={i} style={{position:'absolute',width:160,height:160,borderRadius:'50%',border:'1.5px solid rgba(247,147,26,0.35)',animation:'ring-expand 3s ease-out infinite',animationDelay:(i*0.75)+'s'}}/>
+        ))}
+        {/* Static reference ring */}
+        <div style={{position:'absolute',width:140,height:140,borderRadius:'50%',border:'1px solid rgba(247,147,26,0.12)'}}/>
+        {/* Scan line */}
+        <div style={{position:'absolute',left:30,right:30,height:1,background:'linear-gradient(90deg,transparent,rgba(247,147,26,0.6),transparent)',animation:'scan-line 2s ease-in-out infinite'}}/>
+        {/* Bitcoin symbol */}
+        <div style={{fontSize:88,lineHeight:1,animation:'btc-pulse 2s ease-in-out infinite',userSelect:'none',position:'relative',zIndex:2}}>₿</div>
+      </div>
+
+      {/* Title */}
+      <div style={{textAlign:'center'}}>
+        <div style={{fontFamily:"'Syne',sans-serif",fontSize:30,fontWeight:800,color:'#fff',letterSpacing:-0.5}}>
+          Scallop<span style={{color:'#9aabff'}}>Scan</span>
+        </div>
+        <div style={{fontSize:9,color:'#f7931a',letterSpacing:3,marginTop:6,fontFamily:'JetBrains Mono,monospace'}}>
+          scallop do your magic 🪄
+        </div>
+      </div>
+
+      {/* Status text */}
+      <div style={{textAlign:'center',minHeight:18}}>
+        <div style={{fontSize:11,color:'#5a6578',fontFamily:'JetBrains Mono,monospace',letterSpacing:.5}}>
+          {STEPS[step]}
+        </div>
+      </div>
+
+      {/* Progress bar */}
+      <div style={{width:240}}>
+        <div style={{display:'flex',justifyContent:'space-between',marginBottom:6,fontSize:9,color:'#2a3040',fontFamily:'JetBrains Mono,monospace'}}>
+          <span>SCANNING</span>
+          <span style={{color: pct>=100?'#00ff88':'#f7931a'}}>{pct}%</span>
+        </div>
+        <div style={{height:2,background:'var(--bd)',borderRadius:2,overflow:'hidden'}}>
+          <div style={{height:'100%',width:pct+'%',background:'linear-gradient(90deg,#f7931a,#00ff88)',borderRadius:2,transition:'width .8s ease'}}/>
+        </div>
+      </div>
+
+      {/* Counter */}
+      <div style={{fontSize:9,color:'#2a3040',fontFamily:'JetBrains Mono,monospace',letterSpacing:2}}>
+        {elapsed}s {elapsed < MIN_SECS ? `· ${MIN_SECS - elapsed}s remaining` : ready ? '· READY' : '· WAITING FOR DATA...'}
+      </div>
+
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   MARKET SENTIMENT — GLOBAL
+════════════════════════════════════════ */
+
+// ── Sentiment Indicator Calculations ──
+function calcStochastic(closes, highs, lows, lengthK = 14, smoothK = 3) {
+  if (closes.length < lengthK) return null;
+  const stochs = [];
+  for (let i = lengthK - 1; i < closes.length; i++) {
+    const sliceH = highs.slice(i - lengthK + 1, i + 1);
+    const sliceL = lows.slice(i - lengthK + 1, i + 1);
+    const hh = Math.max(...sliceH), ll = Math.min(...sliceL);
+    stochs.push(hh === ll ? 50 : ((closes[i] - ll) / (hh - ll)) * 100);
+  }
+  // Smooth with SMA
+  let sum = 0;
+  for (let i = 0; i < smoothK; i++) sum += stochs[stochs.length - 1 - i];
+  return sum / smoothK;
+}
+
+function calcCCI(closes, highs, lows, length = 20) {
+  if (closes.length < length) return null;
+  const tp = closes.map((c, i) => (c + highs[i] + lows[i]) / 3);
+  const slice = tp.slice(-length);
+  const ma = slice.reduce((a, b) => a + b, 0) / length;
+  const md = slice.reduce((a, b) => a + Math.abs(b - ma), 0) / length;
+  return md === 0 ? 0 : (tp[tp.length - 1] - ma) / (0.015 * md);
+}
+
+function calcSupertrend(klines, period = 10, factor = 3) {
+  if (klines.length < period + 1) return null;
+  const atr = calcATR(klines, period);
+  if (!atr) return null;
+  const closes = klines.map(k => +k[4]);
+  const highs  = klines.map(k => +k[2]);
+  const lows   = klines.map(k => +k[3]);
+  const price  = closes[closes.length - 1];
+  const hl2    = (highs[highs.length - 1] + lows[lows.length - 1]) / 2;
+  const upper  = hl2 + factor * atr;
+  const lower  = hl2 - factor * atr;
+  return price > lower ? 1 : price < upper ? -1 : 0;
+}
+
+function calcLinearReg(closes, length = 25) {
+  if (closes.length < length) return 50;
+  const slice = closes.slice(-length);
+  const n = slice.length;
+  const xMean = (n - 1) / 2;
+  const yMean = slice.reduce((a, b) => a + b, 0) / n;
+  let num = 0, den = 0;
+  slice.forEach((y, x) => { num += (x - xMean) * (y - yMean); den += (x - xMean) ** 2; });
+  const corr = den === 0 ? 0 : num / Math.sqrt(den * slice.reduce((a, y) => a + (y - yMean) ** 2, 0));
+  return Math.max(0, Math.min(100, corr * 50 + 50));
+}
+
+function calcBBPosition(closes, length = 20, mult = 2) {
+  if (closes.length < length) return 50;
+  const slice = closes.slice(-length);
+  const ma = slice.reduce((a, b) => a + b, 0) / length;
+  const std = Math.sqrt(slice.reduce((a, b) => a + (b - ma) ** 2, 0) / length);
+  const upper = ma + mult * std, lower = ma - mult * std;
+  const price = closes[closes.length - 1];
+  if (std === 0) return 50;
+  return Math.max(0, Math.min(100, ((price - lower) / (upper - lower)) * 100));
+}
+
+function normalizeRSI(rsi) {
+  if (rsi == null) return 50;
+  if (rsi > 70) return Math.min(100, 75 + (rsi - 70) / 30 * 25);
+  if (rsi > 50) return 50 + (rsi - 50) / 20 * 25;
+  if (rsi > 30) return 25 + (rsi - 30) / 20 * 25;
+  return Math.max(0, rsi / 30 * 25);
+}
+
+function normalizeStoch(stoch) {
+  if (stoch == null) return 50;
+  if (stoch > 80) return Math.min(100, 75 + (stoch - 80) / 20 * 25);
+  if (stoch > 50) return 50 + (stoch - 50) / 30 * 25;
+  if (stoch > 20) return 25 + (stoch - 20) / 30 * 25;
+  return Math.max(0, stoch / 20 * 25);
+}
+
+function normalizeCCI(cci) {
+  if (cci == null) return 50;
+  if (cci > 100)  return Math.min(100, 75 + Math.min(cci - 100, 200) / 200 * 25);
+  if (cci >= 0)   return 50 + cci / 100 * 25;
+  if (cci < -100) return Math.max(0, 25 - Math.min(-cci - 100, 200) / 200 * 25);
+  return 50 + cci / 100 * 25;
+}
+
+// ── Calc all sentiment indicators for one pair/klines ──
+function calcSentimentIndicators(klines) {
+  if (!klines || klines.length < 30) return null;
+  const closes = klines.map(k => +k[4]);
+  const highs  = klines.map(k => +k[2]);
+  const lows   = klines.map(k => +k[3]);
+  const price  = closes[closes.length - 1];
+
+  const rsi    = calcRSI(closes, 14);
+  const ema9   = calcEMA(closes, 9);
+  const ema21  = calcEMA(closes, 21);
+  const stoch  = calcStochastic(closes, highs, lows, 14, 3);
+  const cci    = calcCCI(closes, highs, lows, 20);
+  const st     = calcSupertrend(klines, 10, 3);
+  const lr     = calcLinearReg(closes, 25);
+  const bb     = calcBBPosition(closes, 20, 2);
+  const ms     = calcMarketStructure(klines);
+
+  // Normalize all to 0–100
+  const rsiN   = normalizeRSI(rsi);
+  const stochN = normalizeStoch(stoch);
+  const cciN   = normalizeCCI(cci);
+  const bbpN   = ema9 && ema21 ? (ema9 > ema21 ? 65 : 35) : 50; // Bull Bear proxy
+  const maN    = ema9 && ema21 ? (price > ema21 ? 70 : 30) : 50;
+  const stN    = st === 1 ? 75 : st === -1 ? 25 : 50;
+  const msN    = ms.trend === 'UPTREND' ? 80 : ms.trend === 'DOWNTREND' ? 20 : 50;
+
+  return {
+    oscillators: { RSI: rsiN, STOCH: stochN, CCI: cciN, BBP: bbpN },
+    trend:       { MA: maN, BB: bb, ST: stN, LR: lr, MS: msN },
+    overall: (rsiN + stochN + cciN + bbpN + maN + bb + stN + lr + msN) / 9,
+  };
+}
+
+// ── Gauge Component ──
+function SentimentGauge({ score, label, size = 120 }) {
+  const clamped = Math.max(0, Math.min(100, score));
+  const angle   = -135 + (clamped / 100) * 270; // -135° to +135°
+  const color   = clamped >= 65 ? 'var(--long)' : clamped >= 45 ? 'var(--acc)' : 'var(--short)';
+  const mood    = clamped >= 75 ? 'STRONG BULL' : clamped >= 60 ? 'BULLISH' : clamped >= 45 ? 'NEUTRAL' : clamped >= 30 ? 'BEARISH' : 'STRONG BEAR';
+  const r = size / 2;
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:6}}>
+      <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:2,fontFamily:'JetBrains Mono,monospace'}}>{label}</div>
+      <div style={{position:'relative',width:size,height:size*0.65}}>
+        <svg width={size} height={size*0.65} viewBox={`0 0 ${size} ${size*0.65}`}>
+          {/* Background arc */}
+          <path d={`M ${size*0.1} ${size*0.62} A ${r*0.8} ${r*0.8} 0 0 1 ${size*0.9} ${size*0.62}`}
+            fill="none" stroke="var(--bd2)" strokeWidth="6" strokeLinecap="round"/>
+          {/* Colored arc */}
+          <path d={`M ${size*0.1} ${size*0.62} A ${r*0.8} ${r*0.8} 0 0 1 ${size*0.9} ${size*0.62}`}
+            fill="none" stroke={color} strokeWidth="6" strokeLinecap="round"
+            strokeDasharray={`${(clamped/100)*251} 251`} opacity="0.9"/>
+          {/* Needle */}
+          <line
+            x1={r} y1={size*0.62}
+            x2={r + r*0.65 * Math.cos((angle - 90) * Math.PI / 180)}
+            y2={size*0.62 + r*0.65 * Math.sin((angle - 90) * Math.PI / 180)}
+            stroke={color} strokeWidth="2" strokeLinecap="round"/>
+          <circle cx={r} cy={size*0.62} r="4" fill={color}/>
+          {/* Labels */}
+          <text x={size*0.05} y={size*0.58} fill="var(--short)" fontSize="7" fontFamily="JetBrains Mono">BEAR</text>
+          <text x={size*0.72} y={size*0.58} fill="var(--long)" fontSize="7" fontFamily="JetBrains Mono">BULL</text>
+        </svg>
+        {/* Score */}
+        <div style={{position:'absolute',bottom:0,left:0,right:0,textAlign:'center'}}>
+          <div style={{fontSize:18,fontWeight:700,color,fontFamily:'JetBrains Mono,monospace',lineHeight:1}}>{Math.round(clamped)}</div>
+        </div>
+      </div>
+      <div style={{fontSize:8,fontWeight:700,color,letterSpacing:1.5,fontFamily:'JetBrains Mono,monospace'}}>{mood}</div>
+    </div>
+  );
+}
+
+// ── Indicator Bar ──
+function IndicatorBar({ name, value, tooltip }) {
+  const color = value >= 65 ? 'var(--long)' : value >= 45 ? 'var(--acc)' : 'var(--short)';
+  return (
+    <div style={{display:'flex',alignItems:'center',gap:8}} title={tooltip}>
+      <div style={{fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace',width:36,textAlign:'right',flexShrink:0}}>{name}</div>
+      <div style={{flex:1,height:6,background:'var(--bg3)',borderRadius:3,overflow:'hidden'}}>
+        <div style={{height:'100%',width:`${value}%`,background:color,borderRadius:3,transition:'width .8s ease'}}/>
+      </div>
+      <div style={{fontSize:9,color,fontFamily:'JetBrains Mono,monospace',width:28,textAlign:'right',fontWeight:700}}>{Math.round(value)}</div>
+    </div>
+  );
+}
+
+// ── Main Sentiment Dashboard ──
+function MarketSentiment() {
+  const TFS = [
+    { label:'4H',     val:'4h',  desc:'4 Hours'  },
+    { label:'DAILY',  val:'1d',  desc:'Daily'     },
+    { label:'WEEKLY', val:'1w',  desc:'Weekly'    },
+  ];
+
+  const [data,    setData]    = useState({});
+  const [loading, setLoading] = useState(true);
+  const [lastUpd, setLastUpd] = useState(null);
+  const [spinning,setSpinning]= useState(false);
+
+  const load = useCallback(async (silent = false) => {
+    silent ? setSpinning(true) : setLoading(true);
+    try {
+      // Get top 10 pairs by volume
+      const allSyms = await getTopSymbols(10);
+      const result  = {};
+
+      for (const tf of TFS) {
+        const settled = await Promise.allSettled(
+          allSyms.map(s => getKlines(s.symbol, tf.val, 60))
+        );
+
+        const indicators = { RSI:[], STOCH:[], CCI:[], BBP:[], MA:[], BB:[], ST:[], LR:[], MS:[], overall:[] };
+
+        settled.forEach((r, i) => {
+          if (r.status !== 'fulfilled' || !r.value?.length) return;
+          const sent = calcSentimentIndicators(r.value);
+          if (!sent) return;
+          Object.keys(sent.oscillators).forEach(k => indicators[k].push(sent.oscillators[k]));
+          Object.keys(sent.trend).forEach(k => indicators[k].push(sent.trend[k]));
+          indicators.overall.push(sent.overall);
+        });
+
+        const avg = arr => arr.length ? arr.reduce((a,b) => a+b, 0) / arr.length : 50;
+        result[tf.val] = {
+          oscillators: { RSI: avg(indicators.RSI), STOCH: avg(indicators.STOCH), CCI: avg(indicators.CCI), BBP: avg(indicators.BBP) },
+          trend:       { MA: avg(indicators.MA), BB: avg(indicators.BB), ST: avg(indicators.ST), LR: avg(indicators.LR), MS: avg(indicators.MS) },
+          overall: avg(indicators.overall),
+        };
+      }
+
+      setData(result);
+      setLastUpd(new Date());
+    } catch(e) { console.error(e); }
+    setLoading(false); setSpinning(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const id = setInterval(() => load(true), 120000); return () => clearInterval(id); }, [load]);
+
+  return (
+    <div style={{marginTop:24}}>
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:16,flexWrap:'wrap',gap:8}}>
+        <div>
+          <div className="section-title">📡 Market Sentiment</div>
+          <div className="section-sub">GLOBAL · TOP 10 PAIRS · 4H · DAILY · WEEKLY · 11 INDICATORS</div>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center'}}>
+          {lastUpd && <span style={{fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>UPD {lastUpd.toLocaleTimeString()}</span>}
+          <button onClick={() => load(true)}
+            style={{background:'none',border:'1px solid var(--bd2)',borderRadius:4,color:'var(--tx2)',cursor:'pointer',padding:'4px 9px',fontSize:13}}>
+            <span className={spinning?'spin':''}>{spinning?'⟳':'⟳'}</span>
+          </button>
+        </div>
+      </div>
+
+      {loading ? (
+        <div style={{textAlign:'center',padding:40,color:'var(--tx3)',fontFamily:'JetBrains Mono,monospace',fontSize:11}} className="pulse">
+          ANALYZING MARKET SENTIMENT...
+        </div>
+      ) : (
+        <div style={{display:'flex',flexDirection:'column',gap:16}}>
+          {TFS.map(tf => {
+            const d = data[tf.val];
+            if (!d) return null;
+            return (
+              <div key={tf.val} className="card">
+                {/* TF Header */}
+                <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:16}}>
+                  <span style={{fontSize:11,fontWeight:700,color:'var(--acc)',fontFamily:'JetBrains Mono,monospace',letterSpacing:2}}>{tf.label}</span>
+                  <span style={{fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>{tf.desc} Timeframe · Top 10 Pairs</span>
+                </div>
+
+                <div style={{display:'grid',gridTemplateColumns:'auto 1fr',gap:24,alignItems:'start'}}>
+                  {/* Gauge */}
+                  <SentimentGauge score={d.overall} label="OVERALL SENTIMENT" size={140}/>
+
+                  {/* Indicator Bars */}
+                  <div style={{display:'flex',flexDirection:'column',gap:12}}>
+                    <div>
+                      <div style={{fontSize:8,color:'var(--tx3)',letterSpacing:2,marginBottom:8,fontFamily:'JetBrains Mono,monospace'}}>OSCILLATORS</div>
+                      <div style={{display:'flex',flexDirection:'column',gap:6}}>
+                        <IndicatorBar name="RSI" value={d.oscillators.RSI} tooltip="Relative Strength Index (14)"/>
+                        <IndicatorBar name="STOCH" value={d.oscillators.STOCH} tooltip="Stochastic %K (14,3)"/>
+                        <IndicatorBar name="CCI" value={d.oscillators.CCI} tooltip="Commodity Channel Index (20)"/>
+                        <IndicatorBar name="BBP" value={d.oscillators.BBP} tooltip="Bull Bear Power (EMA proxy)"/>
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{fontSize:8,color:'var(--tx3)',letterSpacing:2,marginBottom:8,fontFamily:'JetBrains Mono,monospace'}}>TREND</div>
+                      <div style={{display:'flex',flexDirection:'column',gap:6}}>
+                        <IndicatorBar name="MA" value={d.trend.MA} tooltip="Moving Average (EMA 9/21)"/>
+                        <IndicatorBar name="BB" value={d.trend.BB} tooltip="Bollinger Bands Position (20,2)"/>
+                        <IndicatorBar name="ST" value={d.trend.ST} tooltip="Supertrend (10, 3)"/>
+                        <IndicatorBar name="LR" value={d.trend.LR} tooltip="Linear Regression Correlation (25)"/>
+                        <IndicatorBar name="MS" value={d.trend.MS} tooltip="Market Structure (HH/HL/LH/LL)"/>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Overall bar at bottom */}
+                <div style={{marginTop:14,paddingTop:12,borderTop:'1px solid var(--bd)'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',marginBottom:6,fontSize:9,color:'var(--tx2)',fontFamily:'JetBrains Mono,monospace'}}>
+                    <span>0 — STRONG BEAR</span>
+                    <span>50 — NEUTRAL</span>
+                    <span>STRONG BULL — 100</span>
+                  </div>
+                  <div style={{height:8,background:'linear-gradient(90deg,var(--short),var(--bg3) 50%,var(--long))',borderRadius:4,position:'relative'}}>
+                    <div style={{
+                      position:'absolute',
+                      left:`${d.overall}%`,
+                      top:'50%',
+                      transform:'translate(-50%,-50%)',
+                      width:14,height:14,
+                      borderRadius:'50%',
+                      background:'var(--txb)',
+                      border:'2px solid var(--bg)',
+                      boxShadow:`0 0 8px ${d.overall >= 65 ? 'var(--long)' : d.overall >= 45 ? 'var(--acc)' : 'var(--short)'}`,
+                      transition:'left .8s ease',
+                    }}/>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div style={{marginTop:8,fontSize:8,color:'var(--tx3)',fontFamily:'JetBrains Mono,monospace',textAlign:'right'}}>
+        ⚠ For analysis reference only. Refreshes every 2 minutes.
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   MUSIC PLAYER
+════════════════════════════════════════ */
+const YT_PLAYLIST = 'RDPn3pI4EsmWE';
+
+function MusicPlayer() {
+  const [playing, setPlaying] = useState(false);
+  const [loaded,  setLoaded]  = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [mini,    setMini]    = useState(false);
+
+  // Auto-minimize after 5s
+  useEffect(() => {
+    const t = setTimeout(() => setMini(true), 5000);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Auto-play on first user interaction
+  useEffect(() => {
+    const handler = () => {
+      if (!loaded) { setLoaded(true); setPlaying(true); }
+      document.removeEventListener('click', handler);
+      document.removeEventListener('scroll', handler);
+    };
+    document.addEventListener('click', handler);
+    document.addEventListener('scroll', handler);
+    return () => {
+      document.removeEventListener('click', handler);
+      document.removeEventListener('scroll', handler);
+    };
+  }, [loaded]);
+
+  if (!visible) return null;
+
+  const src = `https://www.youtube.com/embed/videoseries?list=${YT_PLAYLIST}&autoplay=${playing?1:0}&controls=0&loop=1&mute=0&enablejsapi=1`;
+
+  // Mini mode
+  if (mini) return (
+    <div className="music-player-mini" onClick={() => setMini(false)}>
+      {loaded && <iframe src={src} width="0" height="0" style={{position:'absolute',opacity:0,pointerEvents:'none'}} allow="autoplay; encrypted-media" title="bg-music"/>}
+      <div style={{display:'flex',alignItems:'flex-end',height:14,gap:1}}>
+        {[1,2,3,4].map(i => (
+          <div key={i} className="eq-bar" style={{
+            height: playing ? `${8+i*2}px` : '3px',
+            animation: playing ? `eq-bar ${.4+i*.1}s ease-in-out infinite` : 'none',
+            animationDelay:`${i*.1}s`,
+          }}/>
+        ))}
+      </div>
+      <span style={{fontSize:9,color:'var(--acc)',fontFamily:'JetBrains Mono,monospace',fontWeight:700}}>
+        {playing ? '♪ PLAYING' : '⏸'}
+      </span>
+    </div>
+  );
+
+  return (
+    <div className="music-player">
+      {loaded && (
+        <iframe src={src} width="0" height="0"
+          style={{position:'absolute',opacity:0,pointerEvents:'none'}}
+          allow="autoplay; encrypted-media" title="bg-music"/>
+      )}
+      <div style={{display:'flex',alignItems:'flex-end',height:18,gap:1,marginRight:2}}>
+        {[1,2,3,4].map(i => (
+          <div key={i} className="eq-bar" style={{
+            height: playing ? `${10+i*3}px` : '4px',
+            animation: playing ? `eq-bar ${.4+i*.1}s ease-in-out infinite` : 'none',
+            animationDelay:`${i*.1}s`,
+          }}/>
+        ))}
+      </div>
+      <div className="music-info">
+        <div className="music-title">scallop do your magic 🪄</div>
+        <div className="music-sub">{playing ? '♪ PLAYING' : '⏸ PAUSED'}</div>
+      </div>
+      <button className="music-btn" onClick={() => { setLoaded(true); setPlaying(p => !p); }}>
+        {playing ? '⏸' : '▶'}
+      </button>
+      <button onClick={() => setMini(true)}
+        style={{background:'none',border:'1px solid var(--bd2)',borderRadius:12,color:'var(--tx2)',cursor:'pointer',padding:'2px 8px',fontSize:10,lineHeight:1.5}}>—</button>
+      <button onClick={() => setVisible(false)}
+        style={{background:'none',border:'none',color:'var(--tx3)',cursor:'pointer',fontSize:11,padding:'0 0 0 2px',lineHeight:1}}>✕</button>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════
+   APP ROOT
+════════════════════════════════════════ */
+function App() {
+  const [theme,  setTheme]  = useState(() => localStorage.getItem('scalpscan_theme') || 'dark');
+  const [tf,     setTf]     = useState('5m');
+  const [splash,    setSplash]    = useState(true);
+  const [scanReady, setScanReady] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('scalpscan_theme', theme);
+  }, [theme]);
+
+  const tfInfo = TIMEFRAMES.find(t => t.val === tf);
+
+  return (
+    <div style={{fontFamily:"'Figtree',sans-serif",background:'var(--bg)',minHeight:'100vh',color:'var(--tx)',padding:'16px 14px',maxWidth:1600,margin:'0 auto'}}>
+
+      {splash && <SplashScreen onDone={() => setSplash(false)} ready={scanReady}/>}
+      <MusicPlayer/>
+
+      {/* ── HEADER ── */}
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:20,flexWrap:'wrap',gap:12}}>
+        <div style={{display:'flex',alignItems:'center',gap:12}}>
+          <div>
+            <div style={{fontFamily:"'Syne',sans-serif",fontSize:26,fontWeight:800,color:'var(--txb)',letterSpacing:-0.5,lineHeight:1}}>
+              Scallop<span style={{color:'var(--acc)'}}>Scan</span>
+            </div>
+            <div style={{fontSize:9,color:'var(--tx2)',letterSpacing:2,marginTop:5,fontFamily:'JetBrains Mono,monospace'}}>scallop do your magic 🪄</div>
+          </div>
+        </div>
+        <div style={{display:'flex',flexDirection:'column',alignItems:'flex-end',gap:8}}>
+          <div style={{display:'flex',gap:5,alignItems:'center'}}>
+            {/* Timeframe selector */}
+            <div className="tf-scroll" style={{maxWidth:400}}>
+              {TIMEFRAMES.map(t => (
+                <button key={t.val} className={`tf-btn${tf===t.val?' active':''}`}
+                  onClick={() => { setTf(t.val); }}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {/* Light/Dark toggle */}
+            <button onClick={() => setTheme(th => th==='dark'?'light':'dark')}
+              title={theme==='dark'?'Switch to Light Mode':'Switch to Dark Mode'}
+              style={{padding:'4px 10px',borderRadius:4,fontSize:14,cursor:'pointer',border:'1px solid var(--bd2)',background:'none',color:'var(--tx2)',transition:'all .2s',flexShrink:0}}>
+              {theme==='dark' ? '☀' : '🌙'}
+            </button>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <div style={{width:6,height:6,borderRadius:'50%',background:'var(--long)',boxShadow:'0 0 8px var(--long)'}} className="live-dot"/>
+            <span style={{fontSize:9,color:'var(--tx2)',letterSpacing:1,fontFamily:'JetBrains Mono,monospace'}}>LIVE · PERPETUAL FUTURES · 100 PAIRS</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── TICKER ── */}
+      <Ticker/>
+
+      {/* ── SESSIONS ── */}
+      <div style={{background:'var(--bg2)',border:'1px solid var(--bd)',borderRadius:10,padding:'18px 16px',marginTop:16}}>
+        <MarketSessions/>
+      </div>
+
+      {/* ── SCANNER ── */}
+      <div style={{background:'var(--bg2)',border:'1px solid var(--bd)',borderRadius:10,padding:'18px 16px',marginTop:16}}>
+        <ScannerTable tf={tf} tfInfo={tfInfo} onReady={() => setScanReady(true)}/>
+      </div>
+
+      {/* ── SCALLOP HUNTER ── */}
+      <div style={{background:'var(--bg2)',border:'1px solid var(--bd)',borderRadius:10,padding:'18px 16px',marginTop:16}}>
+        <SniperHunter tf={tf} tfInfo={tfInfo}/>
+      </div>
+
+      {/* ── MARKET SENTIMENT ── */}
+      <div style={{background:'var(--bg2)',border:'1px solid var(--bd)',borderRadius:10,padding:'18px 16px',marginTop:16}}>
+        <MarketSentiment/>
+      </div>
+
+      {/* ── QUOTE ── */}
+      <div style={{marginTop:24,marginBottom:80,padding:'28px 24px',textAlign:'center'}}>
+        <div style={{fontSize:13,color:'var(--tx2)',fontStyle:'italic',lineHeight:2,maxWidth:600,margin:'0 auto',fontFamily:"'Figtree',sans-serif",fontWeight:400}}>
+          "You can survive a week without food or water, but you cannot live for even a second without hope.
+          Yet it is hope itself that disappoints you. If you wish to never be disappointed — abandon hope.
+          But a life without hope is no life at all."
+        </div>
+        <div style={{marginTop:14,fontSize:9,color:'var(--tx3)',letterSpacing:2,fontFamily:"'JetBrains Mono',monospace"}}>
+          — SCALLOPSCAN
+        </div>
+      </div>
+
+
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
