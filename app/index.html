@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ScalpScan · Binance Perpetual Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #070809; min-height: 100vh; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: #0d0e10; }
+  ::-webkit-scrollbar-thumb { background: #1e2530; border-radius: 2px; }
+  .row-hover:hover { background: #0d1117 !important; }
+  .sig-btn { padding: 4px 10px; border-radius: 3px; font-size: 10px; cursor: pointer; font-family: 'JetBrains Mono', monospace; letter-spacing: 1px; transition: all 0.2s; border: 1px solid transparent; }
+  .iv-btn { padding: 3px 8px; border-radius: 3px; font-size: 10px; cursor: pointer; font-family: 'JetBrains Mono', monospace; border: 1px solid #1e2530; background: none; color: #555; transition: all 0.2s; }
+  .iv-btn.active { border-color: #00e5ff; color: #00e5ff; background: rgba(0,229,255,0.05); }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .refresh-spin { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-row { animation: fadeIn 0.3s ease; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .pulse { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+const FAPI = "https://fapi.binance.com";
+
+/* ── INDICATORS ── */
+function calcRSI(closes, period = 14) {
+  if (closes.length < period + 1) return null;
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) gains += d; else losses -= d;
+  }
+  let ag = gains / period, al = losses / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    ag = (ag * (period - 1) + Math.max(d, 0)) / period;
+    al = (al * (period - 1) + Math.max(-d, 0)) / period;
+  }
+  if (al === 0) return 100;
+  return 100 - 100 / (1 + ag / al);
+}
+
+function calcEMA(closes, period) {
+  if (closes.length < period) return null;
+  const k = 2 / (period + 1);
+  let ema = closes.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  for (let i = period; i < closes.length; i++) ema = closes[i] * k + ema * (1 - k);
+  return ema;
+}
+
+function calcDelta(klines) {
+  let buy = 0, sell = 0;
+  klines.forEach(k => {
+    const o = +k[1], h = +k[2], l = +k[3], c = +k[4], v = +k[5];
+    const range = h - l;
+    if (range === 0) { buy += v * 0.5; sell += v * 0.5; return; }
+    const body = Math.abs(c - o);
+    const ratio = c >= o ? Math.min(0.9, 0.5 + body / range * 0.4) : Math.max(0.1, 0.5 - body / range * 0.4);
+    buy += v * ratio; sell += v * (1 - ratio);
+  });
+  const total = buy + sell;
+  return { buy, sell, delta: buy - sell, pct: total > 0 ? ((buy - sell) / total) * 100 : 0 };
+}
+
+function calcVolumeProfile(klines) {
+  if (!klines.length) return {};
+  const allH = klines.map(k => +k[2]);
+  const allL = klines.map(k => +k[3]);
+  const minP = Math.min(...allL);
+  const maxP = Math.max(...allH);
+  const bins = 24;
+  const bSize = (maxP - minP) / bins;
+  if (bSize === 0) return {};
+  const profile = Array.from({ length: bins }, (_, i) => ({ price: minP + (i + 0.5) * bSize, vol: 0 }));
+  klines.forEach(k => {
+    const mid =
+
+.forEac
+
+) * bSize, vol: 0 }))
+
+linearGradient id={`g${up?1:0}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={up?"#00ff88":"#ff4466"} stopOpacity="0.15"/>
+          <stop offset="100%" stopColor={up?"#00ff88":"#ff4466"} stopOpacity="0"/>
+        </linearGradient>
+      </defs>
+      <polygon fill={`url(#g${up?1:0})`} points={`0,${h} ${pts} ${w},${h}`}/>
+      <polyline fill="none" stroke={color} strokeWidth="1.5" points={pts}/>
+    </svg>
+  );
+}
+
+/* ── RSI BAR ── */
+function RSIBar({ v }) {
+  if (!v) return <span style={{color:"#2a2a2a",fontSize:11}}>—</span>;
+  const c = v>70?"#ff4466":v<30?"#7b8cff":v>55?"#00ff88":v<45?"#ff9933":"#888";
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:6}}>
+      <div style={{width:44,height:3,background:"#1a1a1a",borderRadius:2,overflow:"hidden"}}>
+        <div style={{width:`${v}%`,height:"100%",background:c,borderRadius:2,transition:"width 0.6s"}}/>
+      </div>
+      <span style={{color:c,fontSize:10,minWidth:28}}>{v.toFixed(0)}</span>
+    </div>
+  );
+}
+
+/* ── DELTA BAR ── */
+function DeltaBar({ pct }) {
+  if (pct===undefined) return <span style={{color:"#2a2a2a",fontSize:11}}>—</span>;
+  const abs = Math.min(Math.abs(pct), 30);
+  const c = pct>0?"#00ff88":"#ff4466";
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:6}}>
+      <div style={{width:44,height:3,background:"#1a1a1a",borderRadius:2,overflow:"hidden",position:"relative"}}>
+        <div style={{position:"absolute",left:"50%",width:`${abs*1.67}%`,height:"100%",background:c,borderRadius:2,transform:pct>0?"none":"translateX(-100%)",transition:"width 0.6s"}}/>
+      </div>
+      <span style={{color:c,fontSize:10,minWidth:44}}>{pct>0?"+":""}{pct.toFixed(1)}%</span>
+    </div>
+  );
+}
+
+/* ── MAIN ── */
+function App() {
+  const [rows, setRows]         = useState([]);
+  const [loading, setLoading]   = useState(true);
+  const [spinning, setSpinning] = useState(false);
+  const [lastUpd, setLastUpd]   = useState(null);
+  const [search, setSearch]     = useState("");
+  const [sortKey, setSortKey]   = useState("volume");
+  const [sortDir, setSortDir]   = useState(-1);
+  const [sigFilter, setSigFilter] = useState("ALL");
+  const [tf, setTf]             = useState("5m");
+  const [page, setPage]         = useState(0);
+  const PAGE = 15;
+
+  const load = useCallback(async (silent=false) => {
+    silent ? setSpinning(true) : setLoading(true);
+    try {
+      const syms = await getTopSymbols(50);
+      const results = [];
+      const B = 8;
+      for (let i=0; i<syms.length; i+=B) {
+        const batch = syms.slice(i,i+B);
+        const settled = await Promise.allSettled(batch.map(s => getKlines(s.symbol, tf)));
+        batch.forEach((s,j) => {
+          const r = settled[j];
+          if (r.status !== "fulfilled" || !r.value?.length) { results.push({...s,signal:"WAIT",marketState:"UNKNOWN"}); return; }
+          const kl = r.value;
+          const closes = kl.map(k => +k[4]);
+          const rsi = calcRSI(closes);
+          const ema9 = calcEMA(closes,9);
+          const ema21 = calcEMA(closes,21);
+          const delta = calcDelta(kl.slice(-20));
+          const vp = calcVolumeProfile(kl);
+          const marketState = calcMarketState(kl);
+          const signal = calcSignal(rsi,ema9,ema21,delta,marketState);
+          const levels = calcEntryLevels(signal, s.price, kl);
+          results.push({...s,rsi,ema9,ema21,delta,vp,marketState,signal,closes:closes.slice(-24),levels});
+        });
+      }
+      setRows(results);
+      setLastUpd(new Date());
+    } catch(e){ console.error(e); }
+    setLoading(false); setSpinning(false);
+  }, [tf]);
+
+  useEffect(()=>{ load(); },[load]);
+  useEffect(()=>{ const id=setInterval(()=>load(true),30000); return()=>clearInterval(id); },[load]);
+
+  const counts = {LONG:0,SHORT:0,OVERBOUGHT:0,OVERSOLD:0,NEUTRAL:0,WAIT:0};
+  rows.forEach(r=>{ if(counts[r.signal]!==undefined) counts[r.signal]++; });
+
+  const filtered = rows
+    .filter(r=>{
+      if(search && !r.symbol.toLowerCase().includes(search.toLowerCase())) return false;
+      if(sigFilter!=="ALL" && r.signal!==sigFilter) return
+
+fals
+
+oLowerCase().includes(search.toLowerCase())) return false;
+      if(sigFilter!=="ALL" && r.signal!==sigFilter) return false;
+      return true;
+    })
+    .sort((a,b)=>{
+      const av = a[sortKey]??(sortKey==="rsi"?50:0);
+      const bv = b[sortKey]??(sortKey==="rsi"?50:0);
+      return sortDir*(bv-av);
+    });
+
+  const paged = filtered.slice(page*PAGE,(page+1)*PAGE);
+  const totalPages = Math.ceil(filtered.length/PAGE);
+
+  const Th = ({k,label})=>(
+    <th onClick={k?()=>{setSortKey(k);setSortDir(d=>k===sortKey?-d:-1);setPage(0);}:undefined}
+      style={{textAlign:"left",padding:"6px 8px",color:sortKey===k?"#00e5ff":"#333",fontSize:9,letterSpacing:1.5,fontWeight:600,whiteSpace:"nowrap",cursor:k?"pointer":"default",userSelect:"none"}}>
+      {label}{k&&sortKey===k?(sortDir>0?"▲":"▼"):""}
+    </th>
+  );
+
+  const SIG_LABELS = [
+    {k:"LONG",c:"#00ff88"},{k:"SHORT",c:"#ff4466"},{k:"OVERBOUGHT",c:"#ff9933"},
+    {k:"OVERSOLD",c:"#7b8cff"},{k:"NEUTRAL",c:"#555"},{k:"WAIT",c:"#2a2a2a"}
+  ];
+
+  return (
+    <div style={{fontFamily:"'JetBrains Mono',monospace",background:"#070809",minHeight:"100vh",color:"#c0c8d0",padding:"16px 14px"}}>
+
+      {/* HEADER */}
+      <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:20,flexWrap:"wrap",gap:12}}>
+        <div>
+          <div style={{fontFamily:"'Syne',sans-serif",fontSize:24,fontWeight:800,color:"#fff",letterSpacing:-0.5}}>
+            <span style={{color:"#00e5ff"}}>▸</span> SCALP<span style={{color:"#00ff88"}}>SCAN</span>
+          </div>
+          <div style={{fontSize:9,color:"#333",letterSpacing:2.5,marginTop:3}}>BINANCE PERPETUAL FUTURES · FABIO VALENTINI METHOD</div>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:7}}>
+          <div style={{display:"flex",gap:5}}>
+            {["1m","3m","5m","15m","1h"].map(t=>(
+              <button key={t} className={`iv-btn${tf===t?" active":""}`} onClick={()=>{setTf(t);setPage(0);}}>{t}</button>
+            ))}
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:10}}>
+            {lastUpd&&<span style={{fontSize:9,color:"#333"}}>UPDATED {lastUpd.toLocaleTimeString()}</span>}
+            <div style={{width:6,height:6,borderRadius:"50%",background:"#00ff88",boxShadow:"0 0 8px #00ff88",animation:"pulse 2s infinite"}} className="pulse"/>
+            <button onClick={()=>load(true)} title="Refresh"
+              style={{background:"none",border:"1px solid #1e2530",borderRadius:3,color:"#555",cursor:"pointer",padding:"3px 8px",fontSize:12}}>
+              <span className={spinning?"refresh-spin":""}>{spinning?"⟳":"⟳"}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* STAT CARDS */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(6,1fr)",gap:8,marginBottom:16}}>
+        {SIG_LABELS.map(({k,c})=>(
+          <div key={k} onClick={()=>{setSigFilter(f=>f===k?"ALL":k);setPage(0);}}
+            style={{background:sigFilter===k?`${c}12`:"#0a0b0d",border:`1px solid ${sigFilter===k?c:"#161820"}`,borderRadius:6,padding:"10px 8px",cursor:"pointer",textAlign:"center",transition:"all 0.2s"}}>
+            <div style={{fontSize:18,fontWeight:700,color:sigFilter===k?c:"#555"}}>{counts[k]||0}</div>
+            <div style={{fontSize:8,color:sigFilter===k?c:"#333",letterSpacing:2,marginTop:2}}>{k}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* SEARCH + FILTER */}
+      <div style={{display:"flex",gap:8,marginBottom:14,alignItems:"center",flexWrap:"wrap"}}>
+        <div style={{position:"relative"}}>
+          <span style={{position:"absolute",left:8,top:"50%",transform:"translateY(-50%)",color:"#333",fontSize:11}}>⌕</span>
+          <input value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}
+            placeholder="Search pair..."
+            style={{background:"#0d0e10",border:"1px solid #1e2530",borderRadius:4,color:"#aaa",padding:"5px 10px 5px 24px",fontSize:11,fontFamily:"'JetBrains Mono',monospace",outline:"none",width:160}}/>
+        </div>
+        {sigFi
+
+lter!=="ALL"&&(
+          <button onClick={()=>setSigFilter("ALL")}
+            style={{background:"none",border:"1px solid #1e2530",borderRadius:3,color:"#555",cursor:"pointer",padding:"4px 10px",fontSize:9,fontFamily:"'JetBrains Mono',monospace",letterSpacing:1}}>✕ CLEAR</button>
+        )}
+        <div style={{marginLeft:"auto",fontSize:9,color:"#2a2a2a"}}>{filtered.length} PAIRS</div>
+      </div>
+
+      {/* TABLE */}
+      <div style={{overflowX:"auto"}}>
+        <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
+          <thead>
+            <tr style={{borderBottom:"1px solid #131416"}}>
+              <Th k="symbol" label="PAIR"/>
+              <Th k="price"  label="PRICE"/>
+              <Th k="change" label="24H%"/>
+              <Th k="volume" label="VOLUME"/>
+              <th style={{padding:"6px 8px",color:"#333",fontSize:9,letterSpacing:1.5}}>SPARK</th>
+              <Th k="marketState" label="STATE"/>
+              <Th k="rsi"    label="RSI"/>
+              <th style={{padding:"6px 8px",color:"#333",fontSize:9,letterSpacing:1.5}}>EMA 9/21</th>
+              <th style={{padding:"6px 8px",color:"#333",fontSize:9,letterSpacing:1.5}}>DELTA</th>
+              <th style={{padding:"6px 8px",color:"#333",fontSize:9,letterSpacing:1.5}}>VOL PROFILE</th>
+              <Th k="signal" label="SIGNAL"/>
+              <th style={{padding:"6px 8px",color:"#333",fontSize:9,letterSpacing:1.5,whiteSpace:"nowrap"}}>ENTRY / TP / SL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={12} style={{textAlign:"center",padding:60,color:"#2a2a2a"}}>
+                <div style={{fontSize:13,letterSpacing:3}} className="pulse">LOADING MARKET DATA...</div>
+                <div style={{marginTop:10,fontSize:10}}>Connecting to Binance Futures API · 50 pairs</div>
+              </td></tr>
+            ) : paged.length === 0 ? (
+              <tr><td colSpan={12} style={{textAlign:"center",padding:40,color:"#2a2a2a",fontSize:11}}>NO PAIRS MATCH FILTER</td></tr>
+            ) : paged.map((r,i)=>{
+              const ss = SIG_STYLE[r.signal]||SIG_STYLE.WAIT;
+              const stC = STATE_COLOR[r.marketState]||"#2a2a2a";
+              const up = r.change >= 0;
+              const base = r.symbol.replace("USDT","");
+              const hue = base.charCodeAt(0)*37%360;
+              const emaTxt = r.ema9&&r.ema21 ? (r.ema9>r.ema21?"9>21 ▲":"9<21 ▼") : "—";
+              const emaC = r.ema9&&r.ema21 ? (r.ema9>r.ema21?"#00ff88":"#ff4466") : "#333";
+              const lv = r.levels;
+              const isLong = r.signal === "LONG";
+              const isShort = r.signal === "SHORT";
+              return (
+                <tr key={r.symbol} className="row-hover fade-row"
+                  style={{borderBottom:"1px solid #0d0e10",background:i%2===0?"#09090b":"#080809"}}>
+                  <td style={{padding:"9px 8px"}}>
+                    <div style={{display:"flex",alignItems:"center",gap:7}}>
+                      <div style={{width:22,height:22,borderRadius:"50%",background:`hsl(${hue},55%,22%)`,border:`1px solid hsl(${hue},55%,35%)`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:7,color:`hsl(${hue},80%,70%)`,flexShrink:0,fontWeight:700}}>
+                        {base.slice(0,2)}
+                      </div>
+                      <div>
+                        <div style={{color:"#dde4ec",fontWeight:600,fontSize:12}}>{base}</div>
+                        <div style={{color:"#2a2a2a",fontSize:8,letterSpacing:1}}>PERP</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{padding:"9px 8px",color:"#bcc4cc",fontWeight:500,fontFamily:"'JetBrains Mono',monospace"}}>{fmtPrice(r.price)}</td>
+                  <td style={{padding:"9px 8px",color:up?"#00ff88":"#ff4466",fontWeight:600}}>{up?"+":""}{r.change.toFixed(2)}%</td>
+                  <td style={{padding:"9px 8px",color:"#555"}}>{fmtVol(r.volume)}</td>
+                  <td style={{padding:"9px 8px"}}><Sparkline data={r.closes}
+
+kline data={r.closes} up={up}/></td>
+                  <td style={{padding:"9px 8px"}}>
+                    <div style={{display:"flex",alignItems:"center",gap:6}}>
+                      <div style={{width:6,height:6,borderRadius:"50%",background:stC,boxShadow:r.marketState==="IMBALANCE"?`0 0 7px ${stC}`:"none"}}/>
+                      <span style={{color:stC,fontSize:10,letterSpacing:0.5}}>{r.marketState||"—"}</span>
+                    </div>
+                  </td>
+                  <td style={{padding:"9px 8px"}}><RSIBar v={r.rsi}/></td>
+                  <td style={{padding:"9px 8px"}}><span style={{color:emaC,fontSize:10}}>{emaTxt}</span></td>
+                  <td style={{padding:"9px 8px"}}><DeltaBar pct={r.delta?.pct}/></td>
+                  <td style={{padding:"9px 8px"}}>
+                    {r.vp?.poc ? (
+                      <div>
+                        <div style={{fontSize:10,color:"#ffcc44"}}>POC {fmtPrice(r.vp.poc)}</div>
+                        <div style={{fontSize:8,color:"#333",marginTop:2}}>HVN {r.vp.hvn?.[0]?fmtPrice(r.vp.hvn[0]):"—"}</div>
+                      </div>
+                    ):<span style={{color:"#2a2a2a"}}>—</span>}
+                  </td>
+                  <td style={{padding:"9px 8px"}}>
+                    <div style={{display:"inline-block",background:ss.bg,color:ss.text,border:`1px solid ${ss.border}`,borderRadius:3,padding:"3px 9px",fontSize:9,letterSpacing:1.5,fontWeight:700,boxShadow:ss.glow,whiteSpace:"nowrap"}}>
+                      {r.signal}
+                    </div>
+                  </td>
+                  <td style={{padding:"9px 8px",minWidth:130}}>
+                    {lv ? (
+                      <div style={{display:"flex",flexDirection:"column",gap:2}}>
+                        <div style={{display:"flex",alignItems:"center",gap:4}}>
+                          <span style={{fontSize:8,color:"#555",width:26,letterSpacing:0.5}}>ENT</span>
+                          <span style={{fontSize:10,color:"#bcc4cc",fontWeight:600}}>{fmtPrice(lv.entry)}</span>
+                        </div>
+                        <div style={{display:"flex",alignItems:"center",gap:4}}>
+                          <span style={{fontSize:8,color:"#00ff88",width:26,letterSpacing:0.5}}>TP</span>
+                          <span style={{fontSize:10,color:"#00ff88",fontWeight:700}}>{fmtPrice(lv.tp)}</span>
+                          <span style={{fontSize:8,color:"#1a3a2a"}}>+{(Math.abs(lv.tp-lv.entry)/lv.entry*100).toFixed(2)}%</span>
+                        </div>
+                        <div style={{display:"flex",alignItems:"center",gap:4}}>
+                          <span style={{fontSize:8,color:"#ff4466",width:26,letterSpacing:0.5}}>SL</span>
+                          <span style={{fontSize:10,color:"#ff4466",fontWeight:700}}>{fmtPrice(lv.sl)}</span>
+                          <span style={{fontSize:8,color:"#3a1a1a"}}>-{(Math.abs(lv.sl-lv.entry)/lv.entry*100).toFixed(2)}%</span>
+                        </div>
+                        <div style={{marginTop:2,fontSize:8,color:"#333",letterSpacing:0.5}}>RR 1:2</div>
+                      </div>
+                    ) : (
+                      <span style={{color:"#2a2a2a",fontSize:10}}>—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* PAGINATION */}
+      {totalPages>1&&(
+        <div style={{display:"flex",alignItems:"center",gap:10,marginTop:16,justifyContent:"center"}}>
+          <button onClick={()=>setPage(p=>Math.max(0,p-1))} disabled={page===0}
+            style={{background:"none",border:"1px solid #1e2530",borderRadius:3,color:page===0?"#222":"#555",cursor:page===0?"default":"pointer",padding:"4px 12px",fontSize:10,fontFamily:"'JetBrains Mono',monospace"}}>← PREV</button>
+          <span style={{fontSize:10,color:"#333"}}>{page+1} / {totalPages}</span>
+          <button onClick={()=>setPage(p=>Math.min(totalPages-1,p+1))} disabled={page===totalPages-1}
+            style={{background:"none",border:"1px solid #1e2530", borderRadius:3,color:page===totalPages-1?"#222":"#555",cursor:page===totalPages-1?"default":"pointer",padding:"4px 12px",fontSize:10,fontFamily:"'JetBrains Mono',monospace"}}>NEXT →</button>
+        </div>
+      )}
+
+      {/* LEGEND */}
+      <div style={{marginTop:24,padding:"14px 16px",background:"#08090a",border:"1px solid #131416",borderRadius:6}}>
+        <div style={{fontSize:8,color:"#2a2a2a",letterSpacing:2.5,marginBottom:10}}>SIGNAL LOGIC · FABIO VALENTINI SCALPING METHOD</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:"8px 24px",fontSize:10,color:"#3a3a3a",lineHeight:1.8}}>
+          <span><span style={{color:"#00ff88"}}>●</span> LONG — Imbalance + EMA9&gt;21 + RSI 50–75 + Delta +</span>
+          <span><span style={{color:"#ff4466"}}>●</span> SHORT — Imbalance + EMA9&lt;21 + RSI 25–50 + Delta -</span>
+          <span><span style={{color:"#ff9933"}}>●</span> OVERBOUGHT — RSI ≥ 75, waspada reversal</span>
+          <span><span style={{color:"#7b8cff"}}>●</span> OVERSOLD — RSI ≤ 25, waspada reversal</span>
+          <span><span style={{color:"#00e5ff"}}>●</span> IMBALANCE — Trending, setup probabilitas tinggi</span>
+          <span><span style={{color:"#555"}}>●</span> BALANCE — Konsolidasi, hindari entry</span>
+          <span><span style={{color:"#00e5ff"}}>●</span> ENTRY/TP/SL — Hanya muncul untuk sinyal LONG & SHORT · RR 1:2 · SL dari swing low/high 10 candle</span>
+        </div>
+        <div style={{marginTop:12,fontSize:9,color:"#222",borderTop:"1px solid #131416",paddingTop:10}}>
+          ⚠ Dashboard ini hanya untuk referensi analisis. Bukan rekomendasi investasi. Auto-refresh setiap 30 detik. Data dari Binance Futures Public API.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
